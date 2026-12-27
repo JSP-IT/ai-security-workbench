@@ -49,7 +49,7 @@ An invented company has a yearly security assessment. Its worst finding is *Remo
 1. The assessment is completed in Security Audit Toolkit. The application tells a workflow about it in a signed message.
 2. The workflow goes through the gaps. It looks up the guideline of the company for each, and the language model writes a
    proposal. The whole list is one job of the cluster.
-3. A person reads the proposals and approves or rejects them.
+3. A person reads the proposals, corrects them and approves or rejects them.
 4. The approved ones go back to Security Audit Toolkit as findings. A person decides there which of them become risks.
 5. RAG Quality Studio measures how often the search of the workflow finds the right guideline.
 

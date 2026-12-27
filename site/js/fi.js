@@ -49,7 +49,7 @@ const FINNISH = {
   step2: 'Katso, mitä työnkulku tekee',
   'step2.what': 'Se on käynnistynyt itsestään. Se etsii jokaiseen puutteeseen yrityksen ohjeen ja pyytää tekoälyltä korjausehdotuksen. Klusteri tekee tekstit yhtenä työnä.',
   step3: 'Tee päätös',
-  'step3.what': 'Lue ehdotukset ja hyväksy ne. Mitään ei lähetetä ennen sitä. Päätöksen voi tehdä alla oleva Käyttäjä tai Ylläpitäjä.',
+  'step3.what': 'Lue ehdotukset, korjaa virheet ja hyväksy ne. Mitään ei lähetetä ennen sitä. Päätöksen voi tehdä alla oleva Käyttäjä tai Ylläpitäjä.',
   step4: 'Katso, mitä palasi',
   'step4.what': 'Hyväksytyt ehdotukset ovat nyt havaintoina katselmussovelluksessa. Valitse, mistä niistä tulee riskejä.',
   step5: 'Tarkista haun laatu',

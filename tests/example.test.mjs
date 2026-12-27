@@ -7,6 +7,7 @@ import { HttpError, until, wait } from '../setup/http.mjs';
 import { address, admin, as, env, list } from './lib.mjs';
 
 const gaps = Object.entries(assessment(env.WB_LANGUAGE).answers).filter(([, [result]]) => result === 'notMet' || result === 'partial');
+const MARK = 'By a person';
 const RISK = { en: 'Remote access lacks two-step sign-in', fi: 'Etäyhteydestä puuttuu kaksivaiheinen kirjautuminen' }[env.WB_LANGUAGE];
 
 const workflows = await as('workflows', 'user@example.com');
@@ -14,6 +15,7 @@ const audit = await as('audit', 'auditor@example.com');
 const org = `/api/v1/organizations/${list(await audit.get('/api/v1/me')).organizations[0].id}`;
 let run;
 let approval;
+let proposals;
 
 test('1: a completed assessment starts the workflow with a signed message', async () => {
   const assessments = list(await audit.get(`${org}/assessments`));
@@ -39,10 +41,9 @@ test('2: the workflow goes through every gap, and the texts are one job of the c
   const output = (id) => run.steps.find((s) => (s.nodeId ?? s.node) === id)?.output;
   assert.equal(output('gaps').list.length, gaps.length);
   assert.equal(output('proposals').items.length, gaps.length);
-  const findings = output('findings').list;
-  const remote = findings.find((f) => f.code === 'MFA-2');
-  assert.deepEqual([remote.title, remote.severity, remote.category], [RISK, 'high', 'mfa']);
-  assert.ok(remote.detail.length > 60, 'the proposal is there');
+  proposals = output('text').proposals;
+  assert.deepEqual(proposals.split('\n').filter((x) => x.startsWith('## ')).map((x) => x.split(' ')[1]).sort(), gaps.map(([code]) => code).sort());
+  assert.ok(proposals.includes(`## MFA-2 ${RISK}\n`));
   const jobs = list(await (await admin('cluster')).get('/api/v1/jobs?limit=200')).filter((j) => /inference/.test(j.name));
   assert.equal(jobs.length, 1);
   assert.equal(jobs[0].itemCount, gaps.length);
@@ -52,7 +53,9 @@ test('3: only a person who may decide can approve', async () => {
   const reader = await as('workflows', 'viewer@example.com');
   await assert.rejects(reader.post(`/api/v1/approvals/${approval.id}/decide`, { decision: 'approved' }), (err) => err instanceof HttpError && err.status === 403);
   assert.equal(list(await audit.get(`${org}/imports`)).length, 0, 'nothing is sent before the decision');
-  await workflows.post(`/api/v1/approvals/${approval.id}/decide`, { decision: 'approved', comment: '' });
+  // One is corrected, one is taken away and one is added.
+  const parts = `\n${proposals}`.split('\n## ').filter((x) => x && !x.startsWith('AWA-2 ')).map((x) => (x.startsWith('IAM-2 ') ? `${x.trim()} ${MARK}` : x.trim()));
+  await workflows.post(`/api/v1/approvals/${approval.id}/decide`, { decision: 'approved', comment: '', data: { proposals: [...parts, MARK].map((x) => `## ${x}`).join('\n\n') } });
   await until('the run has not succeeded', 60, async () => (await workflows.get(`/api/v1/runs/${run.id}`)).status === 'succeeded');
 });
 
@@ -62,7 +65,11 @@ test('4: the approved findings wait for a decision in the audit application', as
   const { findings } = await audit.get(`${org}/imports/${imports[0].id}`);
   assert.equal(findings.length, gaps.length);
   assert.ok(findings.every((f) => f.status === 'new'));
-  assert.ok(findings.some((f) => f.title === RISK && f.severity === 'high'));
+  const remote = findings.find((f) => f.title === RISK);
+  assert.equal(remote.severity, 'high', 'by the rule');
+  assert.ok(remote.detail.length > 60, 'the proposal is there');
+  assert.equal(findings.filter((f) => f.detail.includes(MARK)).length, 1, 'as the person corrected it');
+  assert.equal(findings.find((f) => f.title === MARK).severity, 'medium');
   assert.equal(list(await audit.get(`${org}/risks`)).length, 0, 'nothing became a risk by itself');
 });
 

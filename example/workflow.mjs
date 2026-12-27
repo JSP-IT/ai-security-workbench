@@ -1,6 +1,6 @@
 // The workflow of the example, in the format that AI Workflow Toolkit exports and imports. It starts when an assessment is
-// completed, looks up a guideline for every gap, asks the model for a proposal, waits for a person and sends what was
-// approved back as findings. How serious a gap is comes from the assessment by a rule, never from the model.
+// completed, looks up a guideline for every gap, asks the model for a proposal, lets a person correct and approve them and
+// sends what was approved back as findings. How serious a gap is comes from the assessment by a rule, never from the model.
 import { names } from './texts.mjs';
 
 /** The categories that both applications know. */
@@ -19,6 +19,19 @@ export function workflow(l, refs) {
     'title: trim(coalesce(first(split(it.notes, "\\n")), it.title))',
     'control: it.title',
     'more: join(slice(split(it.notes, "\\n"), 1), " ")',
+  ].join(', ');
+  // The person gets the proposals as one text, where each begins with a heading: ## MFA-2 Remote access lacks two-step sign-in
+  const written = '"## " + it.code + " " + it.title + "\\n" + trim(replace(it.more + "\\n\\n" + trim(steps.proposals.items[index].text), "## ", ""))';
+  // After the approval each part of the text is one finding again. Its code tells what the assessment says about it. A
+  // part that the person took away is not sent, and one that they added goes as medium.
+  const first = 'first(split(trim(it), "\\n"))';
+  const known = `steps.text.gaps[first(split(${first}, " "))]`;
+  const finding = [
+    `severity: ${known}.severity ?? "medium"`,
+    `code: ${known}.code ?? ""`,
+    `title: trim(slice(${first}, length(${known}.code ?? "")))`,
+    'detail: trim(join(slice(split(trim(it), "\\n"), 1), "\\n"))',
+    `category: ${known}.category ?? ""`,
   ].join(', ');
   const node = (id, type, name, column, row, config, settings) => ({
     id, type, name, position: { x: column * 260, y: 200 + row * 150 }, config, ...(settings ? { settings } : {}),
@@ -61,41 +74,56 @@ export function workflow(l, refs) {
           temperature: 0.2,
           maxTokens: 200,
         }, { forEach: 'steps.gaps.list', maxAttempts: 3, backoffSeconds: 10, timeoutSeconds: 900 }),
-        node('findings', 'data.transform', t('Make the list', 'Tee luettelo'), 6, 0, {
-          values: { list: '{{ map(steps.gaps.list, { severity: it.severity, code: it.code, title: it.title, detail: trim(it.more + "\\n\\n" + trim(steps.proposals.items[index].text)), category: it.category }) }}' },
-          labels: { list: t('Proposals', 'Ehdotukset') },
+        node('text', 'data.transform', t('Write them for reading', 'Kirjoita luettavaksi'), 6, 0, {
+          values: {
+            proposals: `{{ join(map(steps.gaps.list, ${written}), "\\n\\n") }}`,
+            gaps: '{{ parseJson("{" + join(map(steps.gaps.list, json(it.code) + ":" + json(it)), ",") + "}") }}',
+          },
+          labels: { proposals: t('Proposals', 'Ehdotukset'), gaps: t('Gaps by their codes', 'Puutteet koodeittain') },
         }),
         node('approval', 'human.approval', t('A person decides', 'Ihminen päättää'), 7, 0, {
           title: t('Proposals from: {{ steps.gaps.title }}', 'Ehdotukset katselmuksesta: {{ steps.gaps.title }}'),
           instructions: t(
-            'The AI has written a proposal for {{ length(steps.findings.list) }} gaps. Read them. When you approve, they go to the audit application as an import, where each one still waits for a decision. Nothing is sent when you reject.',
-            'Tekoäly on kirjoittanut ehdotuksen {{ length(steps.findings.list) }} puutteeseen. Lue ne. Kun hyväksyt, ehdotukset menevät katselmussovellukseen tuontina, ja jokainen odottaa siellä vielä päätöstä. Jos hylkäät, mitään ei lähetetä.',
+            'The AI has written a proposal for {{ length(steps.gaps.list) }} gaps. The most serious: {{ join(map(filter(steps.gaps.list, it.severity == "high"), it.code)) || "none" }}. Read the proposals and correct what is wrong. Each one begins with a ## heading. Take a whole part away if it should not be sent. When you approve, the rest go to the audit application as an import, where each one still waits for a decision. Nothing is sent when you reject.',
+            'Tekoäly on kirjoittanut ehdotuksen {{ length(steps.gaps.list) }} puutteeseen. Vakavimmat: {{ join(map(filter(steps.gaps.list, it.severity == "high"), it.code)) || "ei yhtään" }}. Lue ehdotukset ja korjaa, mikä on väärin. Jokainen alkaa ##-otsikolla. Jos jotakin ei pidä lähettää, poista koko kohta. Kun hyväksyt, loput menevät katselmussovellukseen tuontina, ja jokainen odottaa siellä vielä päätöstä. Jos hylkäät, mitään ei lähetetä.',
           ),
-          data: { proposals: '{{ map(steps.findings.list, { severity: it.severity, title: it.title, detail: it.detail }) }}' },
-          labels: { proposals: t('Proposals', 'Ehdotukset'), severity: t('Severity', 'Vakavuus'), title: t('Gap', 'Puute'), detail: t('More and the proposal', 'Lisätiedot ja ehdotus') },
-          editable: false,
+          data: { proposals: '{{ steps.text.proposals }}' },
+          labels: { proposals: t('Proposals', 'Ehdotukset') },
+          editable: true,
           role: 'operator',
           onTimeout: 'reject',
         }),
-        node('send', 'findings.send', t('Send to the audit application', 'Lähetä katselmussovellukseen'), 8, -0.4, {
+        node('findings', 'data.transform', t('Pick up what was approved', 'Poimi hyväksytyt'), 8, -0.4, {
+          values: { list: `{{ map(filter(split("\\n" + steps.approval.data.proposals, "\\n## "), trim(it) != ""), { ${finding} }) }}` },
+          labels: { list: t('Approved proposals', 'Hyväksytyt ehdotukset') },
+        }),
+        node('left', 'flow.condition', t('Is there anything to send?', 'Onko lähetettävää?'), 9, -0.4, { condition: 'length(steps.findings.list) > 0' }),
+        node('send', 'findings.send', t('Send to the audit application', 'Lähetä katselmussovellukseen'), 10, -0.8, {
           connectionId: refs.audit.id,
           title: t('Proposals from: {{ steps.gaps.title }}', 'Ehdotukset katselmuksesta: {{ steps.gaps.title }}'),
           findings: 'steps.findings.list',
           source: 'AI Workflow Toolkit',
         }, { maxAttempts: 3, backoffSeconds: 30, timeoutSeconds: 60 }),
-        node('sent', 'flow.output', t('Sent', 'Lähetetty'), 9, -0.4, {
+        node('sent', 'flow.output', t('Sent', 'Lähetetty'), 11, -0.8, {
           values: { count: '{{ steps.send.count }}', importId: '{{ steps.send.importId }}' },
           labels: { count: t('Findings sent', 'Lähetettyjä havaintoja'), importId: t('Import in the audit application', 'Tuonti katselmussovelluksessa') },
         }),
-        node('rejected', 'flow.output', t('Rejected', 'Hylätty'), 8, 0.7, said(t('A person rejected the proposals. Nothing was sent.', 'Ihminen hylkäsi ehdotukset. Mitään ei lähetetty.'))),
+        node('declined', 'notify', t('Tell about the rejection', 'Ilmoita hylkäyksestä'), 8, 0.7, {
+          title: t('The proposals were rejected: {{ steps.gaps.title }}', 'Ehdotukset hylättiin: {{ steps.gaps.title }}'),
+          message: '{{ steps.approval.comment }}',
+          role: 'operator',
+        }),
+        node('rejected', 'flow.output', t('Rejected', 'Hylätty'), 9, 0.7, said(t('A person rejected the proposals. Nothing was sent.', 'Ihminen hylkäsi ehdotukset. Mitään ei lähetetty.'))),
+        node('nothing', 'flow.output', t('Nothing to send', 'Ei lähetettävää'), 10, 0.1, said(t('The person took every proposal away. Nothing was sent.', 'Ihminen poisti kaikki ehdotukset. Mitään ei lähetetty.'))),
         node('none', 'flow.output', t('No gaps', 'Ei puutteita'), 4, 1, said(t('The assessment had no gaps.', 'Katselmuksessa ei ollut puutteita.'))),
         node('other', 'flow.output', t('Another message', 'Muu viesti'), 2, 1, said(t('The message had no completed assessment.', 'Viestissä ei ollut valmistunutta katselmusta.'))),
       ],
       edges: [
         edge('start', 'assessment'), edge('assessment', 'gaps', 'true'), edge('assessment', 'other', 'false'),
         edge('gaps', 'any'), edge('any', 'guidelines', 'true'), edge('any', 'none', 'false'),
-        edge('guidelines', 'proposals'), edge('proposals', 'findings'), edge('findings', 'approval'),
-        edge('approval', 'send', 'approved'), edge('approval', 'rejected', 'rejected'), edge('send', 'sent'),
+        edge('guidelines', 'proposals'), edge('proposals', 'text'), edge('text', 'approval'),
+        edge('approval', 'findings', 'approved'), edge('approval', 'declined', 'rejected'), edge('declined', 'rejected'),
+        edge('findings', 'left'), edge('left', 'send', 'true'), edge('left', 'nothing', 'false'), edge('send', 'sent'),
       ],
       variables: [{ name: 'categories', value: CATEGORIES }],
     },

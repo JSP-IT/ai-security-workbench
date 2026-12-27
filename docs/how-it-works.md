@@ -49,11 +49,13 @@ key has already ended, the same command repairs the connection.
 | --- | --- | --- | --- |
 | 1 | Security Audit Toolkit | AI Workflow Toolkit | A webhook with an HMAC signature and the report, without names of people or evidence |
 | 2 | AI Workflow Toolkit | Distributed AI Framework | The question of the search, and one job with a text for each gap |
-| 3 | A person | AI Workflow Toolkit | The decision |
+| 3 | A person | AI Workflow Toolkit | The decision, and the proposals as the person corrected them |
 | 4 | AI Workflow Toolkit | Security Audit Toolkit | The approved findings as a file, with an import token |
 
 - **The severity** comes from the assessment by a rule: a requirement that is not met is high when its weight is 3 and medium
   otherwise, and one that is met in part is one step lower. The model only writes a text.
+- **The person has the last word.** The proposals are one text, where each begins with a `##` heading. The person can correct it, take a
+  whole part away or add one of their own. What is left goes on, and a part that the assessment does not know is medium.
 - **Nothing goes round.** The webhook tells only about completed assessments. An import completes nothing, so what comes back
   starts no workflow. A test checks this.
 - **The model has no rights.** It gets texts and gives a text. It cannot send, approve or change anything.
