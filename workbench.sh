@@ -51,6 +51,8 @@ sure() {
 }
 
 is_local() { case "$1" in *.localhost) return 0 ;; *) return 1 ;; esac; }
+# Names that no public authority gives a certificate to. Caddy makes it itself, and the applications do not trust it.
+own_certificate() { case "$1" in *.internal | *.home.arpa | *.local) return 0 ;; *) return 1 ;; esac; }
 has_app() { case ",$(get WB_APPS)," in *",$1,"*) return 0 ;; *) return 1 ;; esac; }
 
 # ---- Settings
@@ -73,6 +75,11 @@ check_settings() {
     fail "The email address of the administrator is not valid. Use small letters." "Ylläpitäjän sähköpostiosoite ei kelpaa. Kirjoita se pienin kirjaimin."
   case "$(get WB_LANGUAGE)" in fi | en) ;; *) fail "The language is fi or en." "Kieli on fi tai en." ;; esac
   case "$(get WB_SIGN_IN)" in shared | separate) ;; *) fail "The sign-in is shared or separate." "Kirjautuminen on shared tai separate." ;; esac
+  if own_certificate "$(get WB_DOMAIN)" && [ "$(get WB_SIGN_IN)" = shared ]; then
+    fail "The shared sign-in needs a certificate that the applications trust, and $(get WB_DOMAIN) cannot get one. Use --sign-in separate." \
+      "Yhteinen kirjautuminen tarvitsee varmenteen, johon sovellukset luottavat, eikä $(get WB_DOMAIN) voi saada sellaista. Käytä valintaa --sign-in separate."
+  fi
+  case "$(get WB_AUTH_MASTER)" in '' | open) ;; *) fail "WB_AUTH_MASTER is empty or open." "WB_AUTH_MASTER on tyhjä tai open." ;; esac
   case "$(get WB_MODEL_SOURCE)" in
     ollama | mock) ;;
     external) case "$(get WB_OLLAMA_URL)" in http://* | https://*) ;; *) fail "Give the address of Ollama: --ollama http://..." "Anna Ollaman osoite: --ollama http://..." ;; esac ;;
@@ -102,6 +109,14 @@ derive() {
   else
     export WB_ISSUER='' WB_LOCAL_LOGIN=true
   fi
+  # On a server the sign-in service shows only the realm of the workbench. The one for Keycloak itself is closed.
+  export WB_AUTH_PATHS='/*'
+  if ! is_local "$domain" && [ "$(get WB_AUTH_MASTER)" != open ]; then
+    WB_AUTH_PATHS='/realms/workbench /realms/workbench/* /resources/* /admin/workbench/* /admin/realms/workbench /admin/realms/workbench/* /admin/serverinfo'
+  fi
+  # The workflows refuse the addresses of the computer and its network, except the one that you gave for the model.
+  export WB_MODEL_HOST=''
+  if [ "$(get WB_MODEL_SOURCE)" = external ]; then WB_MODEL_HOST=,$(get WB_OLLAMA_URL | sed -E 's|^https?://([^/@]*@)?([^/:]+).*|\2|'); fi
   WB_FILES=$(cksum <"$D/proxy/Caddyfile" | tr ' ' -)
   export WB_FILES
   HOME_URL=$WB_URL_SCHEME://$domain$WB_URL_PORT

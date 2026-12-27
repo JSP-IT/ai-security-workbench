@@ -31,8 +31,29 @@ connections that were left undone.
 | | `WB_OLLAMA_MEMORY` | The most memory that Ollama gets, `6g` by default |
 | | `WB_LOADED_MODELS` | How many models stay in memory at a time, 1 by default. With 2 the change from searching to writing is faster |
 
-An Ollama on your own computer has to listen to the containers as well: start it with `OLLAMA_HOST=0.0.0.0`, and do not open the
-port 11434 to the network.
+### An Ollama on your own computer
+
+Ollama has no sign-in, so it must not be open to the network. By default it listens only to the computer itself.
+
+- **Docker Desktop** (Windows, macOS): nothing to change. According to the documentation of Docker, `host.docker.internal` leads to
+  programs that listen only to the computer itself. We have not tried this.
+- **Docker Engine on Linux:** the containers reach the computer at the address of Docker's own bridge. Make Ollama listen to that
+  address and no other. `docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}'` tells it, usually `172.17.0.1`.
+  When Ollama is a service, run `sudo systemctl edit ollama` and write
+
+  ```ini
+  [Unit]
+  After=docker.service
+
+  [Service]
+  Environment="OLLAMA_HOST=172.17.0.1"
+  ```
+
+  and then `sudo systemctl restart ollama`. The command line needs the same address: `OLLAMA_HOST=172.17.0.1 ollama pull gemma3:4b`.
+  We have tried this address with a small test server, not with Ollama: containers reached it, and neither the address of the
+  computer in the network nor `127.0.0.1` answered. If the computer has a firewall, allow the port 11434 only from `172.16.0.0/12`.
+
+Do not use `OLLAMA_HOST=0.0.0.0`: it opens Ollama to the whole network, unless a firewall closes the port.
 
 The texts and the search of a collection need the same embedding model. After changing it, or after moving from the mock to
 a real model, add the documents to the collection again in AI Workflow Toolkit.
@@ -66,7 +87,7 @@ The applications refuse addresses of your own network unless you name them. Add 
 
 | Setting | |
 | --- | --- |
-| `WB_WORKFLOWS_HOSTS` | Hosts that the workflows may use, for example your own systems |
+| `WB_WORKFLOWS_HOSTS` | Hosts that the workflows may use, for example your own systems. The host of `--ollama` is allowed without this |
 | `WB_QUALITY_HOSTS` | Hosts of the RAG systems that you measure |
 | `WB_AUDIT_HOSTS` | Hosts that the audit application may send webhooks to |
 

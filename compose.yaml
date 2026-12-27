@@ -43,6 +43,7 @@ services:
       WB_URL_PORT: ${WB_URL_PORT-:8540}
       # Changes when the files of the proxy change, so that the container is made again.
       WB_FILES: ${WB_FILES:-}
+      WB_AUTH_PATHS: ${WB_AUTH_PATHS:-/*}
       GOMEMLIMIT: 128MiB
     ports:
       - "127.0.0.1:8540:8540"
@@ -113,7 +114,7 @@ services:
       TRUST_PROXY: "true"
       WORKER_CONCURRENCY: 4
       # The other parts of the workbench. Add your own hosts with WB_WORKFLOWS_HOSTS.
-      OUTBOUND_PRIVATE_HOSTS: cluster,proxy,ollama,host.docker.internal${WB_WORKFLOWS_HOSTS:+,${WB_WORKFLOWS_HOSTS}}
+      OUTBOUND_PRIVATE_HOSTS: cluster,proxy,ollama,quality.${WB_DOMAIN:-workbench.localhost}${WB_MODEL_HOST:-}${WB_WORKFLOWS_HOSTS:+,${WB_WORKFLOWS_HOSTS}}
       OIDC_ISSUER: ${WB_ISSUER:-}
       OIDC_CLIENT_ID: ${WB_ISSUER:+ai-workflow-toolkit}
       OIDC_CLIENT_SECRET: ${WB_ISSUER:+${WB_WORKFLOWS_CLIENT_SECRET}}

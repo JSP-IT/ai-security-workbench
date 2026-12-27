@@ -104,6 +104,10 @@
 }
 
 {$WB_AUTH} {
+	# With a domain of its own only what the workbench needs: the realm of its people, and the pages for keeping it. The
+	# pages of the administrator of Keycloak itself are not for the internet.
+	@closed not path {$WB_AUTH_PATHS:/*}
+	respond @closed 404
 	import app auth:8080
 }
 
