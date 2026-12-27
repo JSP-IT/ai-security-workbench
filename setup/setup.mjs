@@ -162,7 +162,7 @@ await part(t('This computer works for the cluster', 'Tämä tietokone tekee töi
       rmSync('/out/agent/token', { force: true });
     }
   }
-  await until(t(`the agent does not offer the model ${s.model.text}`, `agentti ei tarjoa mallia ${s.model.text}`), 120, async () => {
+  await until(t(`the agent does not offer the models ${s.model.text} and ${s.model.embedding}`, `agentti ei tarjoa malleja ${s.model.text} ja ${s.model.embedding}`), 120, async () => {
     const offered = ((await c.get('/api/v1/models')).items ?? []).map((m) => m.name ?? m.model);
     return offered.includes(s.model.text) && offered.includes(s.model.embedding);
   });

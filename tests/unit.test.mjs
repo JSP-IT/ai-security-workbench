@@ -54,6 +54,13 @@ test('the agent uses the model of the settings', () => {
   assert.equal(agentSettings(settings({ ...ENV, WB_MODEL_SOURCE: 'external', WB_OLLAMA_URL: 'http://10.0.0.5:11434' })).providers[0].url, 'http://10.0.0.5:11434');
 });
 
+test('a model without a version has the name that Ollama and the cluster give it', () => {
+  assert.deepEqual([settings(ENV).model.text, settings(ENV).model.embedding], ['gemma3:4b', 'embeddinggemma:latest']);
+  const own = settings({ ...ENV, WB_MODEL: 'registry.example.com:5000/own/model', WB_EMBEDDING_MODEL: 'nomic-embed-text:v1.5' }).model;
+  assert.deepEqual([own.text, own.embedding], ['registry.example.com:5000/own/model:latest', 'nomic-embed-text:v1.5']);
+  assert.equal(settings({ ...ENV, WB_MODEL_SOURCE: 'mock' }).model.embedding, 'mock-embed');
+});
+
 test('a name that only looks local is not local', () => {
   assert.equal(settings(ENV).local, true);
   for (const domain of ['workbench.example.com', 'localhost.example.com', 'mylocalhost']) assert.equal(settings({ ...ENV, WB_DOMAIN: domain }).local, false);

@@ -24,6 +24,9 @@ export const EXAMPLE_PEOPLE = {
 };
 export const ADMIN_NAME = { first: 'Yrjö', last: { en: 'Administrator', fi: 'Ylläpitäjä' } };
 
+/** Ollama calls a model without a version `latest`, and the cluster offers it with that whole name. */
+const whole = (model = '') => (!model || model.split('/').at(-1).includes(':') ? model : `${model}:latest`);
+
 export function settings(e = env) {
   const language = e.WB_LANGUAGE === 'fi' ? 'fi' : 'en';
   const url = (name) => `${e.WB_URL_SCHEME}://${name ? `${name}.` : ''}${e.WB_DOMAIN}${e.WB_URL_PORT ?? ''}`;
@@ -44,8 +47,8 @@ export function settings(e = env) {
     model: {
       source: e.WB_MODEL_SOURCE,
       ollamaUrl: e.WB_MODEL_SOURCE === 'external' ? e.WB_OLLAMA_URL : 'http://ollama:11434',
-      text: e.WB_MODEL_SOURCE === 'mock' ? 'mock-text' : e.WB_MODEL,
-      embedding: e.WB_MODEL_SOURCE === 'mock' ? 'mock-embed' : e.WB_EMBEDDING_MODEL,
+      text: e.WB_MODEL_SOURCE === 'mock' ? 'mock-text' : whole(e.WB_MODEL),
+      embedding: e.WB_MODEL_SOURCE === 'mock' ? 'mock-embed' : whole(e.WB_EMBEDDING_MODEL),
     },
   };
 }
