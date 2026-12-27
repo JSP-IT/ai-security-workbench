@@ -25,7 +25,7 @@ them one sign-in. The other two are desktop programs for the moment before a fil
 - **Quality that is measured.** Test questions tell how often the AI finds the right guideline. A workflow repeats the measurement every
   week and asks a person when the result has got worse.
 - **Try it at once.** An invented company shows the whole way from an assessment to a risk, also without downloading a model.
-- **Take only what you need.** Every tool is also a product of its own that works alone, under the MIT licence.
+- **Take only what you need.** Every tool is also a product of its own that works alone, and all of them are open source.
 
 > **Status: early version.** See the [changelog](CHANGELOG.md).
 
@@ -194,4 +194,4 @@ from application to application, and tells what does not work. It needs Node.js,
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The applications have their own licences: Distributed AI Framework is under Apache 2.0 and the other five under MIT.
