@@ -75,6 +75,9 @@ AI proposes, and people decide. How serious a gap is comes from the assessment b
 ./workbench.sh remove     removes the data and the settings, after a question
 ```
 
+`scripts/journeys.sh` walks through a running workbench in a real browser, from application to application, and tells what does not
+work. It needs Node.js. `scripts/journeys.sh --help` lists the journeys.
+
 ## Taking part
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately, as [SECURITY.md](SECURITY.md) tells.

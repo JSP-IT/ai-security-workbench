@@ -21,13 +21,19 @@ The other tests need a running workbench with the example:
 npm run test:example                 # decides the waiting approval, so once for each installation
 npx playwright install chromium      # once, or use PLAYWRIGHT_CHANNEL=chrome
 npm run test:page
-npm run test:applications            # language, appearance and the shared sign-in in the applications
+scripts/journeys.sh --write          # people's tasks through the applications, in the browser
 npm run test:keycloak                # only with the shared sign-in
 npm run test:operations              # stops and starts applications, and restores a backup
 ```
 
 `npm run test:server` starts a second workbench with a domain of its own and https, and removes it. Stop the first one before it if
 there is little memory.
+
+The journeys (`scripts/journeys.sh --help`) are the test of the whole: each one is a person's task that goes through several
+applications with the same links and buttons as people use. They read `.env` themselves, work with both ways to sign in and in both
+languages, and skip what the workbench does not have. A failure saves a picture. `widths` marks what is cut, or on top of something
+else, in red. All of them take about three minutes. A fault in an application is not hidden with an exception: it is reported to the
+application.
 
 To start from the beginning: `./workbench.sh remove --yes`. A second installation for tests, which leaves your own alone:
 `COMPOSE_PROJECT_NAME=wb-test WB_ENV_FILE=$PWD/.env.test ./workbench.sh start`. The ports are the same, so stop the other one first.
@@ -45,6 +51,7 @@ To try a build of an application, put its image in `compose.override.yaml` ([Set
 | `setup/setup.mjs` | Makes the connections and the example after the start |
 | `example/` | The invented company: the assessment, the guidelines, the questions and the workflow |
 | `site/` | The start page |
+| `scripts/journeys.mjs`, `scripts/layout.mjs` | The journeys, and the check of the layout that they do in each page |
 
 ## Rules
 

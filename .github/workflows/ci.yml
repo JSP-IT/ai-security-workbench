@@ -36,7 +36,7 @@ jobs:
         run: npm run lint
       - run: npm test
       - name: Shell scripts
-        run: docker run --rm -v "$PWD:/mnt:ro" "$SHELLCHECK_IMAGE" workbench.sh db/init.sh scripts/check.sh scripts/images.sh
+        run: docker run --rm -v "$PWD:/mnt:ro" "$SHELLCHECK_IMAGE" workbench.sh db/init.sh scripts/check.sh scripts/images.sh scripts/journeys.sh
       - name: Compose and Caddy files, on your own computer and with a domain
         run: scripts/check.sh && scripts/images.sh
       - name: Audit the dependencies for known vulnerabilities
@@ -51,7 +51,7 @@ jobs:
   whole:
     name: The whole (${{ matrix.name }})
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -80,8 +80,10 @@ jobs:
       - name: The sign-in service by itself
         if: matrix.sign-in == 'shared'
         run: npm run test:keycloak
-      - name: The applications follow the choices and share the sign-in
-        run: npm run test:applications
+      - name: People's tasks through the applications
+        run: scripts/journeys.sh --write --pictures journeys
+        env:
+          PLAYWRIGHT_CHANNEL: chromium
       - name: Starting again, an application that is down or left out, and a backup
         run: npm run test:operations
       - name: A server with a domain and https
@@ -93,6 +95,8 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report-${{ matrix.sign-in }}
-          path: playwright-report/
+          name: pictures-${{ matrix.sign-in }}
+          path: |
+            playwright-report/
+            journeys/
           retention-days: 7

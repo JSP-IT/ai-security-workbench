@@ -22,3 +22,4 @@ The first version, with AI Workflow Toolkit 0.2.0, Distributed AI Framework 0.2.
 - A server with your own domain and automatic HTTPS.
 - Any selection of the applications, an Ollama of your own, more computers in the cluster, and a mock model.
 - Backup, restore, update and removing.
+- `scripts/journeys.sh`, which walks through the applications in a browser the way people use them and tells what does not work.
