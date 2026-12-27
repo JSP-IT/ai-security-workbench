@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { assessment, dataset, knowledge } from '../example/texts.mjs';
 import { workflow } from '../example/workflow.mjs';
+import { unescape } from '../setup/sign-in.mjs';
 import { agentSettings } from '../setup/agent.mjs';
 import { APPS, CLIENT_IDS, EXAMPLE_PEOPLE, GROUPS, LEVELS, settings } from '../setup/names.mjs';
 import { realm } from '../setup/realm.mjs';
@@ -87,4 +88,9 @@ test('the versions agree', () => {
   const version = read('VERSION').trim();
   assert.equal(JSON.parse(read('package.json')).version, version);
   assert.match(read('CHANGELOG.md'), new RegExp(`^## \\[?${version.replaceAll('.', '\\.')}\\]?`, 'm'));
+});
+
+test('the address of a form is read from the page once, not twice', () => {
+  assert.equal(unescape('https://a.example&#x2F;x?a&#x3D;1&amp;b=&quot;2&quot;'), 'https://a.example/x?a=1&b="2"');
+  assert.equal(unescape('?a=&amp;quot;'), '?a=&quot;');
 });

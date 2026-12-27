@@ -5,6 +5,21 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-27
+
+### Added
+
+- Pictures of the workbench and its example in English and Finnish, and `scripts/screenshots.mjs`, which takes them.
+- The README tells what the applications do together, shows the example step by step, and has the ways to use the workbench.
+
+### Changed
+
+- RAG Quality Studio 0.2.1 and Security Audit Toolkit 0.2.1.
+
+### Fixed
+
+- The shared sign-in reads the address of the form of Keycloak right also when it contains an escaped `&`.
+
 ## [0.1.0] - 2026-12-27
 
 The first version, with AI Workflow Toolkit 0.2.0, Distributed AI Framework 0.2.0, RAG Quality Studio 0.2.0 and Security Audit Toolkit

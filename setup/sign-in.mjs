@@ -9,7 +9,8 @@ const headers = (app) => ({ 'x-requested-with': CLIENT_IDS[app] });
 /** A client that has not signed in, by the way of the separate sign-ins. */
 export const visitor = (app, s) => new Client(`http://proxy:8083/${app}`, { origin: s.url(app), headers: headers(app) });
 
-const unescape = (s) => s.replaceAll('&amp;', '&').replaceAll('&#x2F;', '/').replaceAll('&#x3D;', '=').replaceAll('&quot;', '"').replaceAll('&#39;', "'");
+/** The text of an attribute in a page. The &amp; goes last, so that nothing is read twice. */
+export const unescape = (s) => s.replaceAll('&#x2F;', '/').replaceAll('&#x3D;', '=').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&amp;', '&');
 
 /** The person got no further: the password is not right, or something more than the password is asked. */
 export class Refused extends Error {
