@@ -552,8 +552,11 @@ const journeys = {
         if (!(await out.first().isVisible())) await page.getByText(person.who.name).first().click();
         // The application ends its own session, and then the browser goes through the sign-in service back to it.
         const ended = page.waitForResponse((r) => r.url().includes('/protocol/openid-connect/logout'));
+        // The page that it comes back to. Waiting for "load" is not enough: the page that is left has loaded already.
+        const back = page.waitForEvent('domcontentloaded');
         await out.first().click();
         check((await (await ended).headerValue('location')) === `${s.url(last)}/`, `Signing out of ${last} does not lead back to it`);
+        await back;
         await page.waitForLoadState('load');
         for (const app of s.apps) {
           let now = await status(person, app);
