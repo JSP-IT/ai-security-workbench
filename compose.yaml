@@ -1,0 +1,365 @@
+# AI Security Workbench: four server applications, connected, behind one proxy. Start it with ./workbench.sh start, which
+# makes the file .env and gives the settings that depend on the domain. Every version is in this file and nowhere else.
+# To try other images, for example your own builds, put them in compose.override.yaml (docs/configuration.md).
+name: ai-security-workbench
+
+x-app: &app
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  networks: [data, web]
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+x-helper: &helper
+  image: node:26-alpine
+  # root without its rights, only to give the files that it makes to the users of the other containers
+  user: "0:0"
+  read_only: true
+  cap_drop: [ALL]
+  cap_add: [CHOWN]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 128m
+  restart: "no"
+  logging: *logging
+
+services:
+  # The only service with ports for people. The applications are reached through it.
+  proxy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    environment:
+      WB_HOME: ${WB_URL_SCHEME:-http}://${WB_DOMAIN:-workbench.localhost}${WB_URL_PORT-:8540}
+      WB_WORKFLOWS: ${WB_URL_SCHEME:-http}://workflows.${WB_DOMAIN:-workbench.localhost}${WB_URL_PORT-:8540}
+      WB_CLUSTER: ${WB_URL_SCHEME:-http}://cluster.${WB_DOMAIN:-workbench.localhost}${WB_URL_PORT-:8540}
+      WB_QUALITY: ${WB_URL_SCHEME:-http}://quality.${WB_DOMAIN:-workbench.localhost}${WB_URL_PORT-:8540}
+      WB_AUDIT: ${WB_URL_SCHEME:-http}://audit.${WB_DOMAIN:-workbench.localhost}${WB_URL_PORT-:8540}
+      WB_AUTH: ${WB_URL_SCHEME:-http}://auth.${WB_DOMAIN:-workbench.localhost}${WB_URL_PORT-:8540}
+      WB_URL_SCHEME: ${WB_URL_SCHEME:-http}
+      WB_DOMAIN: ${WB_DOMAIN:-workbench.localhost}
+      WB_URL_PORT: ${WB_URL_PORT-:8540}
+      # Changes when the files of the proxy change, so that the container is made again.
+      WB_FILES: ${WB_FILES:-}
+      WB_AUTH_PATHS: ${WB_AUTH_PATHS:-/*}
+      GOMEMLIMIT: 128MiB
+    ports:
+      - "127.0.0.1:8540:8540"
+    volumes:
+      - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv/site:ro
+      - page:/srv/page:ro
+      - proxy:/data
+    read_only: true
+    tmpfs: [/config, /tmp]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 192m
+    logging: *logging
+    networks:
+      web:
+        # Inside the network the public names lead here too, so an application reaches the sign-in service at the same
+        # address as the browser.
+        aliases:
+          - ${WB_DOMAIN:-workbench.localhost}
+          - workflows.${WB_DOMAIN:-workbench.localhost}
+          - cluster.${WB_DOMAIN:-workbench.localhost}
+          - quality.${WB_DOMAIN:-workbench.localhost}
+          - audit.${WB_DOMAIN:-workbench.localhost}
+          - auth.${WB_DOMAIN:-workbench.localhost}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8082/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # One server for all, with a database and a user of its own for each application (db/init.sh).
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=120"]
+    environment:
+      POSTGRES_PASSWORD: ${WB_DB_PASSWORD:?Start with ./workbench.sh start}
+      WORKFLOWS_PASSWORD: ${WB_WORKFLOWS_DB_PASSWORD}
+      CLUSTER_PASSWORD: ${WB_CLUSTER_DB_PASSWORD}
+      AUDIT_PASSWORD: ${WB_AUDIT_DB_PASSWORD}
+      AUTH_PASSWORD: ${WB_AUTH_DB_PASSWORD}
+    volumes:
+      - db:/var/lib/postgresql
+      - ./db/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    networks: [data]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+    logging: *logging
+    healthcheck:
+      # The start for the first time answers only inside the container until the databases are ready.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  workflows:
+    <<: *app
+    image: ghcr.io/jsp-it/ai-workflow-toolkit:0.2.0
+    profiles: [workflows]
+    environment:
+      DATABASE_URL: postgres://workflows:${WB_WORKFLOWS_DB_PASSWORD}@db:5432/workflows
+      SECRET_KEY: ${WB_WORKFLOWS_KEY}
+      SETUP_CODE: ${WB_SETUP_CODE}
+      PUBLIC_URL: ${WB_URL_SCHEME:-http}://workflows.${WB_DOMAIN:-workbench.localhost}${WB_URL_PORT-:8540}
+      COOKIE_SECURE: ${WB_HTTPS:-false}
+      TRUST_PROXY: "true"
+      WORKER_CONCURRENCY: 4
+      # The other parts of the workbench. Add your own hosts with WB_WORKFLOWS_HOSTS.
+      OUTBOUND_PRIVATE_HOSTS: cluster,proxy,ollama,quality.${WB_DOMAIN:-workbench.localhost}${WB_MODEL_HOST:-}${WB_WORKFLOWS_HOSTS:+,${WB_WORKFLOWS_HOSTS}}
+      OIDC_ISSUER: ${WB_ISSUER:-}
+      OIDC_CLIENT_ID: ${WB_ISSUER:+ai-workflow-toolkit}
+      OIDC_CLIENT_SECRET: ${WB_ISSUER:+${WB_WORKFLOWS_CLIENT_SECRET}}
+      OIDC_PROVIDER_NAME: ${WB_ISSUER:+AI Security Workbench}
+      OIDC_ORGANIZATION: ${WB_ISSUER:+${WB_ORGANIZATION}}
+      AUTH_LOCAL_LOGIN: ${WB_LOCAL_LOGIN:-true}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      db: { condition: service_healthy }
+    stop_grace_period: 40s
+    # Checking a password takes 128 MB for a moment, and four at a time. With less, people who sign in together wait for each other.
+    mem_limit: 768m
+
+  cluster:
+    <<: *app
+    image: ghcr.io/jsp-it/distributed-ai-framework-controller:0.2.0
+    profiles: [cluster]
+    environment:
+      DAF_DATABASE_URL: postgres://cluster:${WB_CLUSTER_DB_PASSWORD}@db:5432/cluster
+      DAF_SECRET_KEY: ${WB_CLUSTER_KEY}
+      DAF_PUBLIC_URL: ${WB_URL_SCHEME:-http}://cluster.${WB_DOMAIN:-workbench.localhost}${WB_URL_PORT-:8540}
+      # The names that agents on other computers use for this one go to WB_AGENT_NAMES.
+      DAF_GRPC_NAMES: cluster,localhost,127.0.0.1,cluster.${WB_DOMAIN:-workbench.localhost}${WB_AGENT_NAMES:+,${WB_AGENT_NAMES}}
+      DAF_TRUST_PROXY: "true"
+      DAF_ADMIN_EMAIL: ${WB_ADMIN_EMAIL}
+      DAF_ADMIN_PASSWORD: ${WB_ADMIN_PASSWORD}
+      OIDC_ISSUER: ${WB_ISSUER:-}
+      OIDC_CLIENT_ID: ${WB_ISSUER:+distributed-ai-framework}
+      OIDC_CLIENT_SECRET: ${WB_ISSUER:+${WB_CLUSTER_CLIENT_SECRET}}
+      OIDC_PROVIDER_NAME: ${WB_ISSUER:+AI Security Workbench}
+      AUTH_LOCAL_LOGIN: ${WB_LOCAL_LOGIN:-true}
+    ports:
+      # For agents on other computers, with mutual TLS only. WB_AGENT_BIND=0.0.0.0 opens it to them.
+      - "${WB_AGENT_BIND:-127.0.0.1}:${WB_AGENT_PORT:-8541}:8521"
+    depends_on:
+      db: { condition: service_healthy }
+    mem_limit: 192m
+
+  # The first computer of the cluster: this one. It uses the shared model.
+  agent:
+    <<: *app
+    image: ghcr.io/jsp-it/distributed-ai-framework-agent:0.2.0
+    profiles: [cluster]
+    hostname: workbench
+    environment:
+      DAF_AGENT_CONFIG: /run/agent/agent.yaml
+      DAF_ENROLL_TOKEN_FILE: /run/agent/token
+    volumes:
+      - agent:/var/lib/daf-agent
+      - agent-config:/run/agent:ro
+    networks: [web]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      prepare: { condition: service_completed_successfully }
+    mem_limit: 512m
+
+  quality:
+    <<: *app
+    image: ghcr.io/jsp-it/rag-quality-studio:0.2.0
+    profiles: [quality]
+    environment:
+      SECRET_KEY: ${WB_QUALITY_KEY}
+      SETUP_CODE: ${WB_SETUP_CODE}
+      PUBLIC_URL: ${WB_URL_SCHEME:-http}://quality.${WB_DOMAIN:-workbench.localhost}${WB_URL_PORT-:8540}
+      COOKIE_SECURE: ${WB_HTTPS:-false}
+      TRUST_PROXY: "true"
+      ENDPOINT_ALLOW_LIST: workflows${WB_QUALITY_HOSTS:+,${WB_QUALITY_HOSTS}}
+      OIDC_ISSUER: ${WB_ISSUER:-}
+      OIDC_CLIENT_ID: ${WB_ISSUER:+rag-quality-studio}
+      OIDC_CLIENT_SECRET: ${WB_ISSUER:+${WB_QUALITY_CLIENT_SECRET}}
+      OIDC_PROVIDER_NAME: ${WB_ISSUER:+AI Security Workbench}
+      AUTH_LOCAL_LOGIN: ${WB_LOCAL_LOGIN:-true}
+    volumes:
+      - quality:/data
+    # It has no database on the server.
+    networks: [web]
+    # For checking four passwords at a time, as in the workflows.
+    mem_limit: 640m
+
+  audit:
+    <<: *app
+    image: ghcr.io/jsp-it/security-audit-toolkit:0.2.0
+    profiles: [audit]
+    environment:
+      DB_HOST: db
+      DB_NAME: audit
+      DB_USER: audit
+      DB_PASSWORD: ${WB_AUDIT_DB_PASSWORD}
+      DB_SSL_MODE: Disable
+      DB_POOL_SIZE: 15
+      SETUP_CODE: ${WB_SETUP_CODE}
+      FILE_ENCRYPTION_KEY: ${WB_AUDIT_KEY}
+      PUBLIC_URL: ${WB_URL_SCHEME:-http}://audit.${WB_DOMAIN:-workbench.localhost}${WB_URL_PORT-:8540}
+      REQUIRE_HTTPS: ${WB_HTTPS:-false}
+      # The networks of Docker. No port of the application is published, so only the proxy and its neighbours are there.
+      TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      OUTBOUND_PRIVATE_HOSTS: workflows${WB_AUDIT_HOSTS:+,${WB_AUDIT_HOSTS}}
+      DOTNET_gcServer: "0"
+      TZ: ${WB_TIME_ZONE:-Europe/Helsinki}
+      OIDC_ISSUER: ${WB_ISSUER:-}
+      OIDC_CLIENT_ID: ${WB_ISSUER:+security-audit-toolkit}
+      OIDC_CLIENT_SECRET: ${WB_ISSUER:+${WB_AUDIT_CLIENT_SECRET}}
+      OIDC_PROVIDER_NAME: ${WB_ISSUER:+AI Security Workbench}
+      OIDC_ORGANIZATION: ${WB_ISSUER:+${WB_ORGANIZATION}}
+      AUTH_LOCAL_LOGIN: ${WB_LOCAL_LOGIN:-true}
+    volumes:
+      - audit:/data
+    depends_on:
+      db: { condition: service_healthy }
+    mem_limit: 512m
+
+  # One sign-in for all the applications, with a realm of its own.
+  auth:
+    image: quay.io/keycloak/keycloak:26.8.2
+    profiles: [auth]
+    restart: unless-stopped
+    command: ["start", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://db:5432/auth
+      KC_DB_USERNAME: auth
+      KC_DB_PASSWORD: ${WB_AUTH_DB_PASSWORD}
+      KC_DB_POOL_MAX_SIZE: 10
+      KC_HOSTNAME: ${WB_URL_SCHEME:-http}://auth.${WB_DOMAIN:-workbench.localhost}${WB_URL_PORT-:8540}
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      KC_CACHE: local
+      KC_BOOTSTRAP_ADMIN_USERNAME: keycloak-admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${WB_AUTH_ADMIN_PASSWORD}
+      JAVA_OPTS_KC_HEAP: -Xms96m -Xmx256m
+      JAVA_OPTS_APPEND: -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=64m -XX:-UseG1GC -XX:+UseSerialGC
+    volumes:
+      - realm:/opt/keycloak/data/import:ro
+    networks: [data, web]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      db: { condition: service_healthy }
+      prepare: { condition: service_completed_successfully }
+    mem_limit: 768m
+    logging: *logging
+    healthcheck:
+      # The image has no curl. The realm answers only after its first import.
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /realms/workbench/.well-known/openid-configuration HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"issuer\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  # The model that everybody shares. It has no port on the computer and no sign-in, so only the workbench reaches it.
+  ollama:
+    image: ollama/ollama:0.40.26
+    profiles: [ollama]
+    restart: unless-stopped
+    environment:
+      OLLAMA_MAX_LOADED_MODELS: ${WB_LOADED_MODELS:-1}
+      OLLAMA_NUM_PARALLEL: 1
+    volumes:
+      - models:/root/.ollama
+    networks: [web]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # A model that does not fit is stopped instead of taking the memory of the whole computer.
+    mem_limit: ${WB_OLLAMA_MEMORY:-6g}
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  # Writes the settings of the agent and the realm of the sign-in before they start.
+  prepare:
+    <<: *helper
+    profiles: [cluster, auth]
+    command: ["node", "/setup/prepare.mjs"]
+    network_mode: none
+    environment:
+      WB_URL_SCHEME: ${WB_URL_SCHEME:-http}
+      WB_URL_PORT: ${WB_URL_PORT-:8540}
+      WB_DOMAIN: ${WB_DOMAIN:-workbench.localhost}
+      WB_LANGUAGE: ${WB_LANGUAGE:-en}
+      WB_EXAMPLE: ${WB_EXAMPLE:-false}
+      WB_MODEL_SOURCE: ${WB_MODEL_SOURCE:-ollama}
+      WB_OLLAMA_URL: ${WB_OLLAMA_URL:-}
+      WB_ADMIN_EMAIL: ${WB_ADMIN_EMAIL}
+      WB_ADMIN_PASSWORD: ${WB_ADMIN_PASSWORD}
+      WB_EXAMPLE_PASSWORD: ${WB_EXAMPLE_PASSWORD}
+      WB_WORKFLOWS_CLIENT_SECRET: ${WB_WORKFLOWS_CLIENT_SECRET}
+      WB_CLUSTER_CLIENT_SECRET: ${WB_CLUSTER_CLIENT_SECRET}
+      WB_QUALITY_CLIENT_SECRET: ${WB_QUALITY_CLIENT_SECRET}
+      WB_AUDIT_CLIENT_SECRET: ${WB_AUDIT_CLIENT_SECRET}
+    volumes:
+      - ./setup:/setup:ro
+      - agent-config:/out/agent
+      - realm:/out/realm
+
+  # Makes the connections between the applications, and the example, through their public APIs. It runs after every start
+  # and does only what has not been done.
+  setup:
+    <<: *helper
+    profiles: [setup]
+    command: ["node", "/setup/setup.mjs"]
+    networks: [web]
+    environment:
+      WB_URL_SCHEME: ${WB_URL_SCHEME:-http}
+      WB_URL_PORT: ${WB_URL_PORT-:8540}
+      WB_DOMAIN: ${WB_DOMAIN:-workbench.localhost}
+      WB_LANGUAGE: ${WB_LANGUAGE:-en}
+      WB_APPS: ${WB_APPS:-workflows,cluster,quality,audit}
+      WB_EXAMPLE: ${WB_EXAMPLE:-false}
+      WB_ORGANIZATION: ${WB_ORGANIZATION}
+      WB_SIGN_IN: ${WB_SIGN_IN:-shared}
+      WB_ADMIN_EMAIL: ${WB_ADMIN_EMAIL}
+      WB_ADMIN_PASSWORD: ${WB_ADMIN_PASSWORD}
+      WB_EXAMPLE_PASSWORD: ${WB_EXAMPLE_PASSWORD}
+      WB_SETUP_CODE: ${WB_SETUP_CODE}
+      WB_MODEL_SOURCE: ${WB_MODEL_SOURCE:-ollama}
+      WB_OLLAMA_URL: ${WB_OLLAMA_URL:-}
+      WB_MODEL: ${WB_MODEL:-gemma3:4b}
+      WB_EMBEDDING_MODEL: ${WB_EMBEDDING_MODEL:-embeddinggemma}
+      WB_TIME_ZONE: ${WB_TIME_ZONE:-Europe/Helsinki}
+    volumes:
+      - ./setup:/setup:ro
+      - ./example:/example:ro
+      - agent-config:/out/agent
+      - page:/out/page
+      - state:/state
+
+networks:
+  # The databases have no way out and no port on the computer.
+  data:
+    internal: true
+  web:
+
+volumes:
+  db:
+  audit:
+  quality:
+  agent:
+  agent-config:
+  models:
+  page:
+  proxy:
+  realm:
+  state:

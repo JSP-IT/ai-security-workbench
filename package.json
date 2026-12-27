@@ -1,0 +1,29 @@
+{
+  "name": "ai-security-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tools for checking and testing this repository. The workbench itself needs only Docker.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "lint": "eslint . && html-validate site",
+    "test": "node --test tests/unit.test.mjs",
+    "test:example": "node --test tests/example.test.mjs",
+    "test:page": "playwright test --project desktop --project phone",
+    "test:journeys": "scripts/journeys.sh --write",
+    "test:operations": "node --test tests/operations.test.mjs",
+    "test:server": "node --test tests/server.test.mjs",
+    "test:keycloak": "node --test tests/keycloak.test.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "html-validate": "^11.30.0"
+  }
+}

@@ -1,0 +1,23 @@
+name: Something does not work
+description: The start, the connections, the start page or the example
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: A problem inside one application belongs to its own repository. Report security problems privately, as SECURITY.md tells.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }
+  - type: textarea
+    id: output
+    attributes:
+      label: What did the command print?
+      description: Do not add the file .env or the output of sign-in. They have passwords.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version of the workbench, operating system and version of Docker
+    validations: { required: true }
