@@ -125,7 +125,8 @@ services:
     depends_on:
       db: { condition: service_healthy }
     stop_grace_period: 40s
-    mem_limit: 384m
+    # Checking a password takes 128 MB for a moment, and four at a time. With less, people who sign in together wait for each other.
+    mem_limit: 768m
 
   cluster:
     <<: *app
@@ -190,7 +191,8 @@ services:
       - quality:/data
     # It has no database on the server.
     networks: [web]
-    mem_limit: 256m
+    # For checking four passwords at a time, as in the workflows.
+    mem_limit: 640m
 
   audit:
     <<: *app

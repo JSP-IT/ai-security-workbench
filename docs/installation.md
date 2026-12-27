@@ -117,12 +117,14 @@ Measured on Linux after the first start with the example, with the mock model an
 | Keycloak, the shared sign-in | 500 MB, for a moment 640 MB | 768 MB |
 | Security Audit Toolkit | 160 MB | 512 MB |
 | PostgreSQL | 115 MB | 384 MB |
-| AI Workflow Toolkit | 85 MB | 384 MB |
+| AI Workflow Toolkit | 85 MB | 768 MB |
 | Distributed AI Framework | 70 MB, and 20 MB for the agent | 192 MB and 512 MB |
-| RAG Quality Studio | 60 MB | 256 MB |
+| RAG Quality Studio | 60 MB | 640 MB |
 | Caddy | 35 MB, in busy use 95 MB | 192 MB |
 | Together | about 1 GB | |
 | The language model | its size and about 1 GB more | 6 GB, `WB_OLLAMA_MEMORY` |
+
+With separate sign-ins, AI Workflow Toolkit and RAG Quality Studio take 128 MB for a moment for each password that they check.
 
 ## When something does not work
 
