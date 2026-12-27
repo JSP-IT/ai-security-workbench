@@ -35,9 +35,11 @@ export async function signIn(app, s, secrets, auth) {
 }
 
 /** The steps that a browser takes. The session of Keycloak is kept in `auth`, so the password is given only once.
- *  @param s only its function url is used */
+ *  @param s only its function url and its language are used */
 export async function throughKeycloak(app, s, auth, { email, password }) {
   const client = new Client(s.url(app), { headers: headers(app) });
+  // The choice of the start page. An application that makes the organisation at this sign-in makes it in this language.
+  if (s.language) client.cookies.set('workbench_preferences', `language=${s.language}`);
   auth.client ??= new Client(s.url('auth'));
   const follow = async (response, from) => {
     const to = response.headers.get('location');

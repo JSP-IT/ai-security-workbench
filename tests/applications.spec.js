@@ -49,6 +49,7 @@ test.describe('one sign-in', () => {
   for (const last of apps) {
     test(`opens every application, and signing out of ${last} ends all`, async ({ page, context }) => {
       await page.goto(home);
+      await page.getByLabel('Ulkoasu').selectOption('dark');
       for (const [i, app] of apps.entries()) {
         expect(await status(context, app), app).toBe(401);
         await page.goto(home);
@@ -63,6 +64,8 @@ test.describe('one sign-in', () => {
         }
         await expect(tab, 'no second question').toHaveURL(new RegExp(`^${address(app)}/(?!auth/)`));
         await expect(tab.getByText('Leena').first()).toBeVisible();
+        await expect(html(tab), app).toHaveAttribute('lang', 'fi');
+        await expect(html(tab), app).toHaveAttribute('data-theme', 'dark');
         expect(await status(context, app), app).toBe(200);
       }
       await page.goto(address(last));
