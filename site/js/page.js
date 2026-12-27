@@ -11,7 +11,7 @@
     'signin.example': 'The example people have the same sign-in in all of them.',
     email: 'Email',
     password: 'Password',
-    command: 'The sign-in is shown on the server with',
+    command: 'Show the sign-in with',
   };
   for (const e of document.querySelectorAll('[data-t]')) ENGLISH[e.dataset.t] ??= e.textContent.trim();
 
