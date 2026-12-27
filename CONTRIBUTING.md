@@ -51,6 +51,7 @@ To try a build of an application, put its image in `compose.override.yaml` ([Set
 | `setup/setup.mjs` | Makes the connections and the example after the start |
 | `example/` | The invented company: the assessment, the guidelines, the questions and the workflow |
 | `site/` | The start page |
+| `scripts/screenshots.mjs` | Takes the pictures of `docs/screenshots/` from a new installation. The top of the file tells how |
 | `scripts/journeys.mjs`, `scripts/layout.mjs` | The journeys, and the check of the layout that they do in each page |
 
 ## Rules

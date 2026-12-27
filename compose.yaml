@@ -173,7 +173,7 @@ services:
 
   quality:
     <<: *app
-    image: ghcr.io/jsp-it/rag-quality-studio:0.2.0
+    image: ghcr.io/jsp-it/rag-quality-studio:0.2.1
     profiles: [quality]
     environment:
       SECRET_KEY: ${WB_QUALITY_KEY}
@@ -196,7 +196,7 @@ services:
 
   audit:
     <<: *app
-    image: ghcr.io/jsp-it/security-audit-toolkit:0.2.0
+    image: ghcr.io/jsp-it/security-audit-toolkit:0.2.1
     profiles: [audit]
     environment:
       DB_HOST: db
