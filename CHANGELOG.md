@@ -5,6 +5,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The README tells the licences right: Distributed AI Framework is under Apache 2.0 and not MIT.
+
 ## [0.1.1] - 2026-12-27
 
 ### Added
