@@ -335,11 +335,11 @@ backup() {
     rm -f "$folder/data.tar.gz"
     rmdir "$folder"
     # shellcheck disable=SC2086
-    [ -z "$running" ] || dc start $running
+    [ -z "$running" ] || everything up -d --no-recreate --wait $running
     fail "The backup did not succeed." "Varmuuskopiointi ei onnistunut."
   fi
   # shellcheck disable=SC2086
-  if [ -n "$running" ] && [ "${1:-}" != stay ]; then dc start $running; fi
+  if [ -n "$running" ] && [ "${1:-}" != stay ]; then everything up -d --no-recreate --wait $running; fi
 }
 
 restore() {
@@ -360,6 +360,8 @@ restore() {
   derive
   everything create >/dev/null
   gzip -dc "$folder/data.tar.gz" | helper "find /v -mindepth 2 -delete; tar -xf - -C /v"
+  # They were made only for their volumes.
+  everything rm -f setup auth ollama >/dev/null
   start
 }
 

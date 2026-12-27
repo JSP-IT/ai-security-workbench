@@ -13,7 +13,7 @@ const unescape = (s) => s.replaceAll('&amp;', '&').replaceAll('&#x2F;', '/').rep
 
 /** @returns a client that is signed in to the application */
 export async function signIn(app, s, secrets, auth) {
-  if (s.shared) return throughKeycloak(app, s, auth);
+  if (s.shared) return throughKeycloak(app, s, auth, s.admin);
   const client = visitor(app, s);
   const { email, password, name } = s.admin;
   if (app === 'workflows') {
@@ -34,8 +34,9 @@ export async function signIn(app, s, secrets, auth) {
   return client;
 }
 
-/** The steps that a browser takes. The session of Keycloak is kept in `auth`, so the password is given only once. */
-async function throughKeycloak(app, s, auth) {
+/** The steps that a browser takes. The session of Keycloak is kept in `auth`, so the password is given only once.
+ *  @param s only its function url is used */
+export async function throughKeycloak(app, s, auth, { email, password }) {
   const client = new Client(s.url(app), { headers: headers(app) });
   auth.client ??= new Client(s.url('auth'));
   const follow = async (response, from) => {
@@ -56,8 +57,8 @@ async function throughKeycloak(app, s, auth) {
       const action = /<form[^>]*\bid="kc-form-login"[^>]*\baction="([^"]+)"/.exec(page)?.[1];
       if (!action) break;
       const target = new URL(unescape(action), url);
-      response = await step(target, 'POST', { username: s.admin.email, password: s.admin.password, credentialId: '' });
-      if (response.status === 200) throw new Error('Keycloak did not accept the sign-in of the administrator');
+      response = await step(target, 'POST', { username: email, password, credentialId: '' });
+      if (response.status === 200) throw new Error('Keycloak did not accept the sign-in');
     }
     const next = await follow(response, url);
     if (next.origin === new URL(client.base).origin && !next.pathname.startsWith('/auth/')) {
