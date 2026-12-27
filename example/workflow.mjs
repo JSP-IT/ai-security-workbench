@@ -64,8 +64,8 @@ export function workflow(l, refs) {
           connectionId: 'default',
           model: '',
           system: t(
-            'You help a small company to correct gaps in its information security. Answer in English with two short sentences: first what to do, then how to see that it has been done. Follow the guideline when it fits the gap. Do not invent people, products or numbers, and do not repeat the gap.',
-            'Autat pientä yritystä korjaamaan tietoturvan puutteita. Vastaa suomeksi kahdella lyhyellä virkkeellä: kerro ensin, mitä pitää tehdä, ja sitten, mistä näkee, että asia on kunnossa. Noudata ohjetta, kun se sopii puutteeseen. Älä keksi henkilöitä, tuotteita tai lukuja äläkä toista puutetta.',
+            'You help a small company to correct gaps in its information security. Answer in English with exactly two short sentences in plain language. The first one tells what to do. The second one begins with "This is in order when" and tells how to see it. Write no introduction. Follow the guideline of the company when it fits the gap, but do not mention the guideline. Do not invent people, products or numbers, and do not repeat the gap.',
+            'Autat pientä yritystä korjaamaan tietoturvan puutteita. Vastaa suomeksi täsmälleen kahdella lyhyellä virkkeellä ja selvällä yleiskielellä. Ensimmäinen virke on kehotus: mitä pitää tehdä. Toinen virke alkaa sanoilla "Asia on kunnossa, kun" ja kertoo, mistä sen näkee. Älä kirjoita johdantoa. Noudata yrityksen ohjetta, kun se sopii puutteeseen, mutta älä mainitse ohjetta. Älä keksi henkilöitä, tuotteita tai lukuja äläkä toista puutetta.',
           ),
           prompt: t(
             'The requirement: {{ item.control }}\nThe gap: {{ item.title }}. {{ item.more }}\n\nThe guideline of the company:\n{{ steps.guidelines.items[index].context }}',
