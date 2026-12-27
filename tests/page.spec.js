@@ -9,7 +9,7 @@ const NAMES = {
 const EXAMPLE = {
   language: 'en', organization: 'Example Company Ltd', example: true, signIn: 'separate', mock: true, password: 'a-password-for-tests',
   apps: ['workflows', 'cluster', 'quality', 'audit'],
-  links: { assessment: '/o/1/assessments/2', imports: '/o/1/imports', workflow: '/workflows/3', approvals: '/approvals', jobs: '/jobs', quality: '/#/runs/4' },
+  links: { assessment: '/o/1/assessments/2', imports: '/o/1/imports', workflow: '/workflows/3', approvals: '/approvals', jobs: '/jobs', quality: '/#/runs/4', weekly: '/workflows/5' },
   people: [{ level: 'viewer', email: 'viewer@example.com' }, { level: 'auditor', email: 'auditor@example.com' }, { level: 'operator', email: 'user@example.com' }],
 };
 /** Makes the page believe in an installation, without starting it. */

@@ -61,6 +61,8 @@ These choices are made before the first start. To make another choice later, rem
    ```
 
 4. See the sign-in of the administrator with `./workbench.sh sign-in`, sign in, and change the password.
+   Then tell the new one to the workbench with `./workbench.sh admin-password`: it needs it for
+   [renewing the keys](people.md#the-password-of-the-administrator) of the connections.
 
 Caddy gets the certificates and renews them. The domain is chosen before the first start, because the addresses of the
 applications are also in the sign-in service.
@@ -71,7 +73,9 @@ The example can be started on a server too. Its passwords are generated for your
 ### Inside a company network
 
 A name that ends with `.internal` or `.home.arpa` gets a certificate that Caddy makes itself. The browsers do not know it before you
-add the root certificate to them. The applications do not know it either, so this works only with `--sign-in separate`.
+add the root certificate to them. The applications do not know it either, so this works only with `--sign-in separate`. The
+workflows then measure the search through the inside of the network, and the links in their results do not open: find the run in
+RAG Quality Studio.
 
 ## Updating
 
@@ -125,5 +129,7 @@ Measured on Linux after the first start with the example, with the mock model an
 - `./workbench.sh status` tells which parts run, and `./workbench.sh logs workflows` shows the log of one. The names are `workflows`,
   `cluster`, `agent`, `quality`, `audit`, `auth`, `db`, `proxy` and `ollama`.
 - Running `./workbench.sh start` again is always safe. It does what was left undone, and tells what did not succeed.
+- *The sign-in of the administrator was not accepted*: the password has been changed. See
+  [The password of the administrator](people.md#the-password-of-the-administrator).
 - *Port is already allocated*: another program uses the port 8540 or 8541.
 - The start page says that an application does not answer: the others go on working. Look at its log.

@@ -96,7 +96,7 @@
             <path class="line" d="M460 124V248" marker-end="url(#tip)"/>
             <path class="line" d="M548 252V128" marker-end="url(#tip)"/>
             <path class="line" d="M618 284H710" marker-end="url(#tip)"/>
-            <path class="line" d="M740 124 622 250" marker-end="url(#tip)"/>
+            <path class="line" d="M738 126 622 250" marker-start="url(#tip)" marker-end="url(#tip)"/>
             <g class="person"><circle cx="315" cy="177" r="7"/><path d="M302 200a13 13 0 0 1 26 0z"/></g>
             <g class="node"><rect x="18" y="68" width="228" height="64" rx="10"/><image href="icons/privacy.svg" x="30" y="84" width="32" height="32"/><text x="72" y="105">Document Privacy Studio</text></g>
             <g class="node"><rect x="18" y="240" width="228" height="64" rx="10"/><image href="icons/redact.svg" x="30" y="256" width="32" height="32"/><text x="72" y="277">Local Redact Studio</text></g>
@@ -120,7 +120,7 @@
             <path class="line" d="M118 384V430" marker-end="url(#tip-2)"/>
             <path class="line" d="M222 432V388" marker-end="url(#tip-2)"/>
             <path class="line" d="M170 496V542" marker-end="url(#tip-2)"/>
-            <path class="line" d="M284 666H312V464H290" marker-end="url(#tip-2)"/>
+            <path class="line" d="M290 666H312V464H290" marker-start="url(#tip-2)" marker-end="url(#tip-2)"/>
             <g class="person"><circle cx="236" cy="222" r="7"/><path d="M223 245a13 13 0 0 1 26 0z"/></g>
             <g class="node"><rect x="54" y="42" width="232" height="60" rx="10"/><image href="icons/privacy.svg" x="66" y="56" width="32" height="32"/><text x="108" y="77">Document Privacy Studio</text></g>
             <g class="node"><rect x="54" y="118" width="232" height="60" rx="10"/><image href="icons/redact.svg" x="66" y="132" width="32" height="32"/><text x="108" y="153">Local Redact Studio</text></g>
@@ -140,7 +140,7 @@
           <div><dt>B</dt><dd data-t="way.b">When an assessment is completed, its report goes to a workflow in a signed message.</dd></div>
           <div><dt>C</dt><dd data-t="way.c">The workflow gives its AI work to the cluster. Your computers share it, and the texts stay on them.</dd></div>
           <div><dt>D</dt><dd data-t="way.d">What a person approves in the workflow goes back to the assessment application, where each finding waits for a decision.</dd></div>
-          <div><dt>E</dt><dd data-t="way.e">The quality application asks the search of the workflows test questions and tells how often it finds the right guideline.</dd></div>
+          <div><dt>E</dt><dd data-t="way.e">The quality application asks the search of the workflows test questions and tells how often it finds the right guideline. A workflow can start the measurement every week.</dd></div>
         </dl>
       </div>
     </section>
@@ -155,6 +155,7 @@
         <li><h3><a data-go="approvals" data-app-link="workflows" data-t="step3">Decide</a></h3><p data-t="step3.what">Read the proposals and approve them. Until then nothing is sent. The people below who may do daily work can decide.</p></li>
         <li><h3><a data-go="imports" data-app-link="audit" data-t="step4">Look at what came back</a></h3><p data-t="step4.what">The approved proposals are now findings in the assessment application. Choose which of them become risks.</p></li>
         <li><h3><a data-go="quality" data-app-link="quality" data-t="step5">Check the search</a></h3><p data-t="step5.what">Eight test questions tell how well the workflow finds the right guideline.</p></li>
+        <li><h3><a data-go="weekly" data-app-link="workflows" data-t="step6">Let a workflow check it every week</a></h3><p data-t="step6.what">It measures the search on Mondays. If something has got worse, it asks a person before it tells the assessment application. You can also start it yourself.</p></li>
       </ol>
     </section>
 

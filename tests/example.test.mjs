@@ -2,9 +2,9 @@
 // It decides the waiting approval, so it runs once for each installation: node --test tests/example.test.mjs
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { assessment } from '../example/texts.mjs';
+import { assessment, knowledge } from '../example/texts.mjs';
 import { HttpError, until, wait } from '../setup/http.mjs';
-import { admin, as, env, list } from './lib.mjs';
+import { address, admin, as, env, list } from './lib.mjs';
 
 const gaps = Object.entries(assessment(env.WB_LANGUAGE).answers).filter(([, [result]]) => result === 'notMet' || result === 'partial');
 const RISK = { en: 'Remote access lacks two-step sign-in', fi: 'Etäyhteydestä puuttuu kaksivaiheinen kirjautuminen' }[env.WB_LANGUAGE];
@@ -19,7 +19,11 @@ test('1: a completed assessment starts the workflow with a signed message', asyn
   const assessments = list(await audit.get(`${org}/assessments`));
   assert.equal(assessments.length, 1);
   assert.equal(assessments[0].status, 'completed');
-  const deliveries = list(await (await admin('audit')).get(`${org}/webhook/deliveries`));
+  const administrator = await admin('audit');
+  const deliveries = await until('the message has not gone', 30, async () => {
+    const all = list(await administrator.get(`${org}/webhook/deliveries`));
+    return all[0]?.status !== 'pending' && all;
+  });
   assert.equal(deliveries.length, 1);
   assert.equal(deliveries[0].event, 'assessment.completed');
   assert.equal(deliveries[0].status, 'delivered');
@@ -75,4 +79,43 @@ test('the quality application measured the same guidelines', async () => {
   assert.equal(measured.summary.errors, 0);
   // With the mock model the numbers mean nothing. Here it matters that they were made.
   assert.ok(measured.summary.retrieval.hitRate[3] > 0);
+});
+
+test('the weekly workflow measures the search, and asks a person when it has got worse', async () => {
+  const [weekly] = list(await workflows.get('/api/v1/workflows')).filter((w) => w.nodeTypes.includes('quality.measure'));
+  const run = async () => {
+    const { id } = await workflows.post(`/api/v1/workflows/${weekly.id}/runs`, {});
+    return () => workflows.get(`/api/v1/runs/${id}`);
+  };
+  const measured = (r) => r.steps.find((x) => (x.nodeId ?? x.node) === 'measure').output;
+
+  const same = await run();
+  const first = measured(await until('the first measurement has not ended', 90, async () => {
+    const r = await same();
+    return r.status === 'succeeded' && r;
+  }));
+  assert.deepEqual([first.questions, first.errors, first.compared, first.regressed], [8, 0, true, 0]);
+  assert.ok(first.url.startsWith(`${address('quality')}/`), 'a person can open the link');
+
+  // All guidelines but one go away, so the search finds less.
+  const editor = await admin('workflows');
+  const collection = list(await editor.get('/api/v1/collections')).find((c) => c.name === knowledge(env.WB_LANGUAGE).name);
+  const sources = `/api/v1/collections/${collection.id}/sources`;
+  const gone = knowledge(env.WB_LANGUAGE).documents.slice(1);
+  try {
+    for (const d of gone) await editor.call('DELETE', `${sources}?source=${encodeURIComponent(d.name)}`);
+    const worse = await run();
+    const waiting = await until('nobody is asked', 90, async () => list(await workflows.get('/api/v1/approvals')).find((a) => a.runId));
+    const second = measured(await worse());
+    assert.ok(second.regressed > 0 && second.regressions.length === second.regressed);
+    assert.equal(list(await audit.get(`${org}/imports`)).length, 1, 'nothing is sent before the decision');
+    await workflows.post(`/api/v1/approvals/${waiting.id}/decide`, { decision: 'approved', comment: '' });
+    await until('the run has not succeeded', 60, async () => (await worse()).status === 'succeeded');
+    const imports = list(await audit.get(`${org}/imports`));
+    assert.equal(imports.length, 2);
+    const all = await Promise.all(imports.map(async (i) => (await audit.get(`${org}/imports/${i.id}`)).findings.length));
+    assert.ok(all.includes(second.regressed));
+  } finally {
+    for (const d of gone) await editor.post(sources, { source: d.name, text: d.text });
+  }
 });

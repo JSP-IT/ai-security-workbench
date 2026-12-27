@@ -336,6 +336,7 @@ services:
       WB_OLLAMA_URL: ${WB_OLLAMA_URL:-}
       WB_MODEL: ${WB_MODEL:-gemma3:4b}
       WB_EMBEDDING_MODEL: ${WB_EMBEDDING_MODEL:-embeddinggemma}
+      WB_TIME_ZONE: ${WB_TIME_ZONE:-Europe/Helsinki}
     volumes:
       - ./setup:/setup:ro
       - ./example:/example:ro

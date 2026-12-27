@@ -17,7 +17,8 @@ The first version, with AI Workflow Toolkit 0.2.0, Distributed AI Framework 0.2.
 - One sign-in with Keycloak: four groups that give the level in every application. Without it, each application has its own.
 - A start page in English and in Finnish with six applications, their state, a drawing of the connections and the example. The
   choice of language and appearance holds in every application.
-- An example from a completed assessment to approved proposals and back, and a measurement of the search that the workflow uses.
+- An example from a completed assessment to approved proposals and back, a measurement of the search that the workflow uses, and a workflow
+  that repeats the measurement every week and asks a person when the search has got worse.
 - A server with your own domain and automatic HTTPS.
 - Any selection of the applications, an Ollama of your own, more computers in the cluster, and a mock model.
 - Backup, restore, update and removing.

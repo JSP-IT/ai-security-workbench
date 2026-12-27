@@ -32,6 +32,8 @@ export function settings(e = env) {
     language,
     url,
     local,
+    /** Names that no public authority gives a certificate to: Caddy makes it itself. */
+    ownCertificate: !local && /\.(internal|home\.arpa|local)$/.test(e.WB_DOMAIN ?? ''),
     domain: e.WB_DOMAIN,
     example: e.WB_EXAMPLE === 'true',
     organization: e.WB_ORGANIZATION ?? '',

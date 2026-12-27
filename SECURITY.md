@@ -19,7 +19,8 @@ Security fixes go to the latest release.
 - **Containers** have a read-only file system and no extra rights, cannot get new ones, and have a limit of memory. No container
   gets the socket of Docker.
 - **One sign-in** uses OpenID Connect with a client secret and PKCE. Each application checks the rights itself. Too many wrong
-  passwords stop the sign-in for a while.
+  passwords stop the sign-in for a while. On a server only the realm of the workbench can be reached, not the pages of the
+  administrator of Keycloak itself.
 - **AI proposes, a person decides.** The model gets texts and gives a text. What goes back to the audit application waits for the
   approval of a person, and the workflow engine enforces it.
 - **The start page** is only files. It has a strict Content Security Policy, gets nothing from outside, and answers only to its own
@@ -31,6 +32,7 @@ Security fixes go to the latest release.
 ## Known limits
 
 - `.env` and the backups open everything. Whoever can use Docker on the computer can read them all.
+- `.env` also has the present password of an administrator, which the workbench needs for renewing the keys between the applications.
 - With separate sign-ins, closing an account has to be done in every application.
 - Containers in the same network can reach each other. Ollama has no sign-in, so any of them can use the model.
 - Keycloak has a writable file system in its container, because it builds itself at the start.

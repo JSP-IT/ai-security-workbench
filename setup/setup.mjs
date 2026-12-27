@@ -5,7 +5,7 @@ import { assessment, dataset, knowledge, names } from '/example/texts.mjs';
 import { workflow } from '/example/workflow.mjs';
 import { until } from './http.mjs';
 import { EXAMPLE_PEOPLE, LEVELS, settings } from './names.mjs';
-import { signIn, visitor } from './sign-in.mjs';
+import { Refused, signIn, visitor } from './sign-in.mjs';
 
 const s = settings();
 const l = s.language;
@@ -34,20 +34,62 @@ function remember(values) {
   writeFileSync(`${STATE}.new`, JSON.stringify(state, null, 2));
   renameSync(`${STATE}.new`, STATE);
 }
-const soon = (date) => !date || new Date(date).getTime() - Date.now() < 60 * DAY;
+/** Keys are renewed when half of their year is left, so that two starts in a year are enough. */
+const soon = (date) => !date || new Date(date).getTime() - Date.now() < 183 * DAY;
 const inDays = (days) => new Date(Date.now() + days * DAY).toISOString();
 /** Names of keys tell when they were made, and two are never the same. */
-const stamp = () => new Date().toISOString().slice(0, 16).replace('T', ' ');
+const stamp = () => `${new Date().toISOString().slice(0, 16).replace('T', ' ')} ${Math.random().toString(36).slice(2, 6)}`;
 
 const say = (text) => console.log(`  ${text}`);
 let problems = 0;
-/** One thing to do. When it does not succeed, the reason is told and the others go on. */
-async function part(name, apps, work) {
-  const missing = apps.filter((a) => !api[a]);
-  if (missing.some((a) => !s.apps.includes(a))) return false;
+let changes = 0;
+
+// ---- Sign in, only when there is something to do in the application
+
+const HEALTH = { workflows: '/api/health', cluster: '/readyz', quality: '/healthz', audit: '/health' };
+/** The signed-in clients. */
+const api = {};
+const auth = {};
+/** Why an application cannot be used now. It is told once. */
+const closed = {};
+/** After a refusal the same password is not tried in the other applications. */
+let refused = false;
+async function open(app) {
+  if (api[app] || closed[app]) return;
+  try {
+    await until(t('it does not answer', 'se ei vastaa'), 45, async () => {
+      const r = await fetch(`http://proxy:8083/${app}${HEALTH[app]}`, { signal: AbortSignal.timeout(5000) });
+      await r.arrayBuffer();
+      return r.ok;
+    });
+    if (refused) closed[app] = t('the sign-in was not tried', 'kirjautumista ei kokeiltu');
+    else api[app] = await signIn(app, s, secrets, auth);
+  } catch (err) {
+    closed[app] = err.message;
+    if (!(err instanceof Refused)) return say(`! ${NAME[app]}: ${err.message}`);
+    refused = true;
+    closed[app] = t('the sign-in was not accepted', 'kirjautumista ei hyväksytty');
+    say(`! ${NAME[app]}: ${t(`the sign-in of the administrator ${s.admin.email} was not accepted.`, `ylläpitäjän ${s.admin.email} kirjautumista ei hyväksytty.`)}`);
+    say(err.secondStep
+      ? t('  It asks for something more than the password. Make another administrator for the workbench without a second step, and give it with ./workbench.sh admin-password',
+        '  Se kysyy muutakin kuin salasanan. Tee työpöydälle toinen ylläpitäjä ilman toista vaihetta ja anna se komennolla ./workbench.sh admin-password')
+      : t('  If the password has been changed, give the present one with ./workbench.sh admin-password and start again.',
+        '  Jos salasana on vaihdettu, anna nykyinen komennolla ./workbench.sh admin-password ja käynnistä uudelleen.'));
+  }
+}
+
+/** One thing to do. What has been done is left as it is, without signing in. When something does not succeed, the reason is
+ *  told and the others go on.
+ *  @returns whether it is in its place */
+async function part(name, apps, todo, work) {
+  if (apps.some((a) => !s.apps.includes(a))) return false;
+  if (!todo) return true;
+  changes++;
+  for (const app of apps) await open(app);
+  const missing = apps.filter((a) => closed[a]);
   if (missing.length > 0) {
     problems++;
-    say(`– ${name}: ${t('not done, because this does not answer', 'jäi tekemättä, koska tämä ei vastaa')}: ${missing.map((a) => NAME[a]).join(', ')}`);
+    say(`– ${name}: ${t('not done', 'jäi tekemättä')}. ${missing.map((a) => `${NAME[a]}: ${closed[a]}`).join('. ')}`);
     return false;
   }
   try {
@@ -61,30 +103,10 @@ async function part(name, apps, work) {
   }
 }
 
-// ---- Sign in
-
-const HEALTH = { workflows: '/api/health', cluster: '/readyz', quality: '/healthz', audit: '/health' };
-/** The signed-in clients. */
-const api = {};
-const auth = {};
-for (const app of s.apps) {
-  try {
-    await until(t('it does not answer', 'se ei vastaa'), 45, async () => {
-      const r = await fetch(`http://proxy:8083/${app}${HEALTH[app]}`, { signal: AbortSignal.timeout(5000) });
-      await r.arrayBuffer();
-      return r.ok;
-    });
-    api[app] = await signIn(app, s, secrets, auth);
-  } catch (err) {
-    problems++;
-    say(`! ${NAME[app]}: ${err.message}`);
-  }
-}
-
 // ---- The start page
 
 const page = () => {
-  const { organizationId, assessmentId, workflowId, runId } = state;
+  const { organizationId, assessmentId, workflowId, runId, weeklyId } = state;
   const at = (app, path) => (s.apps.includes(app) && path ? path : undefined);
   const value = {
     language: l,
@@ -100,6 +122,7 @@ const page = () => {
       approvals: at('workflows', '/approvals'),
       jobs: at('cluster', '/jobs'),
       quality: at('quality', runId && `/#/runs/${runId}`),
+      weekly: at('workflows', weeklyId && `/workflows/${weeklyId}`),
     },
     ...(s.example
       ? {
@@ -116,7 +139,8 @@ page();
 
 // ---- The cluster: this computer is its first agent
 
-await part(t('This computer works for the cluster', 'Tämä tietokone tekee töitä klusterille'), ['cluster'], async () => {
+const models = `${s.model.text} ${s.model.embedding}`;
+await part(t('This computer works for the cluster', 'Tämä tietokone tekee töitä klusterille'), ['cluster'], state.clusterModels !== models || (!s.shared && !state.clusterLanguage), async () => {
   const c = api.cluster;
   if (!s.shared && !state.clusterLanguage) {
     await c.patch('/api/v1/me', { language: l });
@@ -124,7 +148,7 @@ await part(t('This computer works for the cluster', 'Tämä tietokone tekee töi
   }
   const nodes = (await c.get('/api/v1/nodes')).items ?? [];
   if (!nodes.some((n) => n.name === 'workbench')) {
-    const label = `workbench ${stamp()} ${Math.random().toString(36).slice(2, 8)}`;
+    const label = `workbench ${stamp()}`;
     const { token } = await c.post('/api/v1/enrollment/tokens', { label, expiresInHours: 1 });
     writeFileSync('/out/agent/token.new', token, { mode: 0o400 });
     chownSync('/out/agent/token.new', 65532, 65532);
@@ -139,28 +163,31 @@ await part(t('This computer works for the cluster', 'Tämä tietokone tekee töi
     }
   }
   await until(t(`the agent does not offer the model ${s.model.text}`, `agentti ei tarjoa mallia ${s.model.text}`), 120, async () => {
-    const models = ((await c.get('/api/v1/models')).items ?? []).map((m) => m.name ?? m.model);
-    return models.includes(s.model.text) && models.includes(s.model.embedding);
+    const offered = ((await c.get('/api/v1/models')).items ?? []).map((m) => m.name ?? m.model);
+    return offered.includes(s.model.text) && offered.includes(s.model.embedding);
   });
+  remember({ clusterModels: models });
 });
 
 // ---- The workflows: the AI connection and the connection to the audit application
 
-const connections = async () => (await api.workflows.get('/api/v1/connections'));
-/** Makes the connection, or renews its credential and settings when they are old. */
-async function connection({ key, name, kind, config, credential, days }) {
+/** Whether the connection has to be made, or changed, or gets a new credential. */
+const stale = ({ key, config, credential }) => !state[key] || (credential && soon(state[`${key}Until`])) || state[`${key}Config`] !== JSON.stringify(config);
+const connections = () => api.workflows.get('/api/v1/connections');
+async function connection({ key, name, kind, config, credential }) {
   const w = api.workflows;
   const old = (await connections()).find((c) => c.id === state[key] || (c.name === name && c.kind === kind));
-  const renew = credential && (!old || soon(state[`${key}Until`]));
-  const made = renew ? await credential() : null;
+  const made = credential && (!old || soon(state[`${key}Until`])) ? await credential() : null;
   let id = old?.id;
   if (!old) id = (await w.post('/api/v1/connections', { name, kind, config, ...(made ? { secret: made.secret } : {}) })).id;
-  else if (made || Object.entries(config).some(([k, v]) => JSON.stringify(old.config[k]) !== JSON.stringify(v))) {
-    await w.patch(`/api/v1/connections/${id}`, { config: { ...old.config, ...config }, ...(made ? { secret: made.secret } : {}) });
-  }
-  remember({ [key]: id, ...(made ? { [`${key}Until`]: inDays(days) } : {}) });
+  else await w.patch(`/api/v1/connections/${id}`, { config: { ...old.config, ...config }, ...(made ? { secret: made.secret } : {}) });
+  remember({ [key]: id, [`${key}Config`]: JSON.stringify(config), ...(made ? { [`${key}Until`]: inDays(365) } : {}) });
   if (made) await made.old?.();
-  return id;
+}
+/** The model that the workflows use when a step does not name another. */
+async function useByDefault(key) {
+  await api.workflows.patch('/api/v1/settings', { defaultConnectionId: state[key] });
+  remember({ defaultConnection: key });
 }
 /** Removes the key that was in use before, when the new one has taken its place. */
 const remover = (key, client, path) => {
@@ -170,29 +197,33 @@ const remover = (key, client, path) => {
 
 let ai;
 if (s.apps.includes('cluster')) {
-  ai = await part(t('The workflows use the shared model through the cluster', 'Työnkulut käyttävät yhteistä mallia klusterin kautta'), ['workflows', 'cluster'], async () => {
-    const id = await connection({
-      key: 'clusterConnection', name: NAME.cluster, kind: 'distributed-ai', days: 365,
-      config: { baseUrl: 'http://cluster:8520', dataClassification: 'internal', defaultModel: s.model.text, embeddingModel: s.model.embedding },
-      credential: async () => {
-        const old = remover('clusterToken', api.cluster, (x) => `/api/v1/tokens/${x}`);
-        const made = await api.cluster.post('/api/v1/tokens', { name: `AI Workflow Toolkit ${stamp()}`, role: 'operator', maxClassification: 'internal', expiresInDays: 365 });
-        remember({ clusterToken: made.id });
-        return { secret: made.token, old };
-      },
-    });
-    await api.workflows.patch('/api/v1/settings', { defaultConnectionId: id });
+  const cluster = {
+    key: 'clusterConnection', name: NAME.cluster, kind: 'distributed-ai',
+    config: { baseUrl: 'http://cluster:8520', dataClassification: 'internal', defaultModel: s.model.text, embeddingModel: s.model.embedding },
+    credential: async () => {
+      const old = remover('clusterToken', api.cluster, (x) => `/api/v1/tokens/${x}`);
+      const made = await api.cluster.post('/api/v1/tokens', { name: `AI Workflow Toolkit ${stamp()}`, role: 'operator', maxClassification: 'internal', expiresInDays: 365 });
+      remember({ clusterToken: made.id });
+      return { secret: made.token, old };
+    },
+  };
+  ai = await part(t('The workflows use the shared model through the cluster', 'Työnkulut käyttävät yhteistä mallia klusterin kautta'), ['workflows', 'cluster'], stale(cluster) || state.defaultConnection !== cluster.key, async () => {
+    await connection(cluster);
+    await useByDefault(cluster.key);
   });
 } else {
-  ai = await part(t('The workflows have an AI model', 'Työnkuluilla on tekoälymalli'), ['workflows'], async () => {
-    const id = s.model.source === 'mock'
-      ? (await connections()).find((c) => c.kind === 'mock')?.id ?? (await connection({ key: 'mockConnection', name: 'Mock', kind: 'mock', config: {} }))
-      : await connection({ key: 'ollamaConnection', name: 'Ollama', kind: 'ollama', config: { baseUrl: s.model.ollamaUrl, defaultModel: s.model.text, embeddingModel: s.model.embedding } });
-    await api.workflows.patch('/api/v1/settings', { defaultConnectionId: id });
+  const direct = s.model.source === 'mock'
+    ? { key: 'mockConnection', name: 'Mock', kind: 'mock', config: {} }
+    : { key: 'ollamaConnection', name: 'Ollama', kind: 'ollama', config: { baseUrl: s.model.ollamaUrl, defaultModel: s.model.text, embeddingModel: s.model.embedding } };
+  ai = await part(t('The workflows have an AI model', 'Työnkuluilla on tekoälymalli'), ['workflows'], stale(direct) || state.defaultConnection !== direct.key, async () => {
+    const ready = direct.kind === 'mock' && (await connections()).find((c) => c.kind === 'mock');
+    if (ready) remember({ [direct.key]: ready.id, [`${direct.key}Config`]: JSON.stringify(direct.config) });
+    else await connection(direct);
+    await useByDefault(direct.key);
   });
 }
 
-const organization = await part(t(`The organisation ${s.organization}`, `Organisaatio ${s.organization}`), ['audit'], async () => {
+const organization = await part(t(`The organisation ${s.organization}`, `Organisaatio ${s.organization}`), ['audit'], !state.organizationId, async () => {
   const rows = await api.audit.get('/api/v1/platform/organizations');
   const found = (rows.items ?? rows).find((o) => o.name === s.organization);
   const id = found?.id ?? (await api.audit.post('/api/v1/platform/organizations', { name: s.organization, businessId: null, industry: null, language: l })).id;
@@ -200,23 +231,22 @@ const organization = await part(t(`The organisation ${s.organization}`, `Organis
 });
 const org = `/api/v1/organizations/${state.organizationId}`;
 
-const audit = organization && (await part(t('The workflows may send findings to the audit application', 'Työnkulut saavat lähettää havaintoja katselmussovellukseen'), ['workflows', 'audit'], async () => {
-  await connection({
-    key: 'auditConnection', name: NAME.audit, kind: 'security-audit', days: 365,
-    config: { baseUrl: 'http://proxy:8081' },
-    credential: async () => {
-      const old = remover('auditToken', api.audit, (x) => `${org}/import-tokens/${x}`);
-      const made = await api.audit.post(`${org}/import-tokens`, { name: `AI Workflow Toolkit ${stamp()}`, days: 365 });
-      remember({ auditToken: made.id });
-      return { secret: made.token, old };
-    },
-  });
-}));
+const toAudit = {
+  key: 'auditConnection', name: NAME.audit, kind: 'security-audit',
+  config: { baseUrl: 'http://proxy:8081' },
+  credential: async () => {
+    const old = remover('auditToken', api.audit, (x) => `${org}/import-tokens/${x}`);
+    const made = await api.audit.post(`${org}/import-tokens`, { name: `AI Workflow Toolkit ${stamp()}`, days: 365 });
+    remember({ auditToken: made.id });
+    return { secret: made.token, old };
+  },
+};
+const audit = organization && (await part(t('The workflows may send findings to the audit application', 'Työnkulut saavat lähettää havaintoja katselmussovellukseen'), ['workflows', 'audit'], stale(toAudit), () => connection(toAudit)));
 
 // ---- The guidelines and the workflow
 
 const text = knowledge(l);
-const collection = ai && (await part(text.name, ['workflows'], async () => {
+const collection = ai && (await part(text.name, ['workflows'], !state.collectionId || (s.example && !state.documents), async () => {
   const w = api.workflows;
   const all = await w.get('/api/v1/collections');
   let mine = all.find((c) => c.id === state.collectionId) ?? all.find((c) => c.name === text.name);
@@ -228,7 +258,7 @@ const collection = ai && (await part(text.name, ['workflows'], async () => {
   }
 }));
 
-const ready = collection && audit && (await part(t(`The workflow ${names(l).workflow}`, `Työnkulku ${names(l).workflow}`), ['workflows', 'audit'], async () => {
+const ready = collection && audit && (await part(t(`The workflow ${names(l).workflow}`, `Työnkulku ${names(l).workflow}`), ['workflows', 'audit'], !state.workflowId || !state.published || !state.triggerId, async () => {
   const w = api.workflows;
   if (!state.workflowId) {
     const { workflow: made, missing } = await w.post('/api/v1/workflows/import', workflow(l, {
@@ -248,8 +278,7 @@ const ready = collection && audit && (await part(t(`The workflow ${names(l).work
   }
 }));
 
-const told = ready && (await part(t('The audit application tells the workflows when an assessment is completed', 'Katselmussovellus kertoo työnkuluille, kun katselmus valmistuu'), ['workflows', 'audit'], async () => {
-  if (state.webhook) return;
+const told = ready && (await part(t('The audit application tells the workflows when an assessment is completed', 'Katselmussovellus kertoo työnkuluille, kun katselmus valmistuu'), ['workflows', 'audit'], !state.webhook, async () => {
   const url = `http://workflows:8530/hooks/${state.triggerId}`;
   const old = await api.audit.get(`${org}/webhook`).catch((err) => (err.status === 404 ? null : Promise.reject(err)));
   if (old?.url && old.url !== url) throw new Error(t('the organisation already has another webhook, which was left as it is', 'organisaatiolla on jo toinen webhook, joka jätettiin ennalleen'));
@@ -261,7 +290,7 @@ const told = ready && (await part(t('The audit application tells the workflows w
 
 // ---- The search of the workflows is measured by the quality application
 
-const measured = collection && (await part(t('The quality application can measure the search of the workflows', 'Laatusovellus voi mitata työnkulkujen haun laatua'), ['workflows', 'quality'], async () => {
+const measured = collection && (await part(t('The quality application can measure the search of the workflows', 'Laatusovellus voi mitata työnkulkujen haun laatua'), ['workflows', 'quality'], !state.endpointId || soon(state.qualityUntil), async () => {
   const q = api.quality;
   if (!state.endpointId) {
     const all = (await q.get('/api/v1/endpoints')).items ?? [];
@@ -279,6 +308,20 @@ const measured = collection && (await part(t('The quality application can measur
     await old?.();
   }
 }));
+
+const toQuality = {
+  key: 'qualityConnection', name: NAME.quality, kind: 'rag-quality',
+  // The results have links that begin with this address, so it is the one that people use. Here it leads to the proxy. The
+  // workflows do not trust a certificate that Caddy has made itself, and then the way is inside and the links do not open.
+  config: { baseUrl: s.ownCertificate ? 'http://proxy:8083/quality' : s.url('quality') },
+  credential: async () => {
+    const old = remover('qualityToken', api.quality, (x) => `/api/v1/tokens/${x}`);
+    const made = await api.quality.post('/api/v1/tokens', { name: `AI Workflow Toolkit ${stamp()}`, role: 'operator', days: 365 });
+    remember({ qualityToken: made.id });
+    return { secret: made.token, old };
+  },
+};
+const measures = await part(t('The workflows may start measurements in the quality application', 'Työnkulut voivat käynnistää mittauksia laatusovelluksessa'), ['workflows', 'quality'], stale(toQuality), () => connection(toQuality));
 
 // ---- The example company
 
@@ -298,8 +341,7 @@ if (s.example) {
     const list = { workflows: '/api/v1/members', cluster: '/api/v1/users', quality: '/api/v1/people', audit: `${org}/members` };
     for (const app of s.apps) {
       if (app === 'audit' && !organization) continue;
-      if (state.people?.includes(app)) continue;
-      await part(t(`Example people: ${NAME[app]}`, `Esimerkkihenkilöt: ${NAME[app]}`), [app], async () => {
+      await part(t(`Example people: ${NAME[app]}`, `Esimerkkihenkilöt: ${NAME[app]}`), [app], !state.people?.includes(app), async () => {
         const rows = await api[app].get(list[app]);
         const have = (rows.items ?? rows).map((p) => p.email);
         for (const [level, p] of Object.entries(EXAMPLE_PEOPLE)) await add[app](have, { email: p.email, name: `${p.first} ${p.last[l]}` }, LEVELS[level][app]);
@@ -311,7 +353,7 @@ if (s.example) {
   if (organization) {
     const a = assessment(l);
     const waiting = s.apps.includes('workflows') && !state.webhook;
-    await part(t(`The assessment: ${a.title}`, `Katselmus: ${a.title}`), ['audit'], async () => {
+    await part(t(`The assessment: ${a.title}`, `Katselmus: ${a.title}`), ['audit'], !state.answered || (!waiting && !state.completed), async () => {
       const c = api.audit;
       const path = () => `${org}/assessments/${state.assessmentId}`;
       if (!state.assessmentId) {
@@ -339,7 +381,7 @@ if (s.example) {
     });
     // The workflows came later than the assessment: it is completed again, so that they hear about it.
     if (told && state.completed && !state.sent) {
-      await part(t('The assessment is told to the workflows', 'Katselmus kerrotaan työnkuluille'), ['audit', 'workflows'], async () => {
+      await part(t('The assessment is told to the workflows', 'Katselmus kerrotaan työnkuluille'), ['audit', 'workflows'], true, async () => {
         const path = `${org}/assessments/${state.assessmentId}/status`;
         for (const status of ['inProgress', 'inReview', 'completed']) await api.audit.post(path, { status });
         remember({ sent: true });
@@ -347,19 +389,38 @@ if (s.example) {
     }
   }
 
-  await part(t('Test questions for the search', 'Testikysymykset haulle'), ['quality'], async () => {
-    if (state.datasetId) return;
+  await part(t('Test questions for the search', 'Testikysymykset haulle'), ['quality'], !state.datasetId, async () => {
     const d = dataset(l);
     const all = (await api.quality.get('/api/v1/datasets')).items ?? [];
     const made = all.find((x) => x.name === d.dataset.name) ?? (await api.quality.post('/api/v1/datasets/import', d));
     remember({ datasetId: made.id ?? made.dataset?.id });
   });
-  if (measured && state.datasetId && !state.runId) {
-    await part(names(l).run, ['quality', 'workflows'], async () => {
+  if (measured && state.datasetId) {
+    await part(names(l).run, ['quality', 'workflows'], !state.runId, async () => {
       const run = await api.quality.post('/api/v1/runs', { datasetId: state.datasetId, endpointId: state.endpointId, label: names(l).run, kValues: [1, 3] });
       remember({ runId: run.id });
     });
   }
+  if (measures && measured && audit && state.datasetId) {
+    await part(t('The workflow that measures the search every week', 'Työnkulku, joka mittaa haun laadun joka viikko'), ['workflows', 'quality', 'audit'], !state.weeklyPublished, async () => {
+      const w = api.workflows;
+      if (!state.weeklyId) {
+        const made = await w.post('/api/v1/templates/search-quality/use', { language: l, timeZone: process.env.WB_TIME_ZONE || 'Europe/Helsinki' });
+        remember({ weeklyId: made.id });
+      }
+      const path = `/api/v1/workflows/${state.weeklyId}`;
+      const { draft, revision } = await w.get(path);
+      const settings = {
+        'quality.measure': { connectionId: state.qualityConnection, datasetId: state.datasetId, endpointId: state.endpointId },
+        'findings.send': { connectionId: state.auditConnection },
+      };
+      for (const node of draft.nodes) Object.assign(node.config, settings[node.type]);
+      await w.put(`${path}/draft`, { revision, definition: draft });
+      await w.post(`${path}/publish`);
+      remember({ weeklyPublished: true });
+    });
+  }
 }
 page();
+if (changes === 0) say(t('Everything has already been connected.', 'Kaikki on jo yhdistetty.'));
 process.exitCode = problems > 0 ? 1 : 0;

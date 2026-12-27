@@ -173,6 +173,7 @@ AI Security Workbench. Komennot:
   stop                pysäyttää; tiedot säilyvät
   status              kertoo, mitkä osat ovat käynnissä
   sign-in             näyttää osoitteen ja luodut tunnukset
+  admin-password      kertoo työpöydälle ylläpitäjän uuden salasanan, kun se on vaihdettu
   logs [osa]          näyttää lokin
   backup              pysäyttää hetkeksi ja tallentaa kaiken kansioon backups
   restore <kansio>    palauttaa varmuuskopion nykyisten tietojen tilalle
@@ -201,6 +202,7 @@ AI Security Workbench. Commands:
   stop                stops them; the data stays
   status              tells which parts are running
   sign-in             shows the address and the generated sign-ins
+  admin-password      tells the workbench the new password of the administrator after a change
   logs [part]         shows the log
   backup              stops for a moment and saves everything to the folder backups
   restore <folder>    puts a backup in the place of the present data
@@ -320,6 +322,24 @@ sign_in() {
   say "These are the passwords made at the first start. The ones that have been changed later are not here." "Nämä ovat ensimmäisessä käynnistyksessä luodut salasanat. Myöhemmin vaihdetut eivät näy tässä."
 }
 
+# After the password has been changed, the workbench needs the new one for making connections and renewing their keys.
+admin_password() {
+  local email password old
+  old=$(get WB_ADMIN_EMAIL)
+  say "Tell here the sign-in that an administrator has now. This changes nothing in the applications." "Kerro tässä ylläpitäjän nykyinen kirjautuminen. Tämä ei muuta sovelluksissa mitään."
+  say "Email (Enter: $old):" "Sähköpostiosoite (Enter: $old):"
+  read -r email || email=''
+  say "Password (it is not shown):" "Salasana (se ei näy):"
+  read -rs password || [ -n "$password" ] || password=''
+  [ -n "$password" ] || fail "Nothing was changed." "Mitään ei muutettu."
+  cp "$ENV" "$ENV.previous"
+  put WB_ADMIN_PASSWORD "$password"
+  if [ -n "$email" ]; then put WB_ADMIN_EMAIL "$email"; fi
+  if ! (check_settings); then mv "$ENV.previous" "$ENV"; exit 1; fi
+  rm -f "$ENV.previous"
+  say "Saved. Now run ./workbench.sh start" "Tallennettu. Suorita nyt ./workbench.sh start"
+}
+
 project() { dc config --format json | sed -n 's/^  "name": "\(.*\)",\{0,1\}$/\1/p' | head -n 1; }
 SAVED="db audit quality agent proxy state page"
 helper() { # $1 command inside, the rest are options of docker run
@@ -383,7 +403,7 @@ update() {
   if [ "${1:-}" != --no-backup ]; then backup stay; fi
   derive
   need_docker
-  everything pull --policy always 
+  everything pull --policy always
   start
 }
 
@@ -405,6 +425,7 @@ case "$command" in
   stop) need_env; derive; everything stop ;;
   status) need_env; derive; everything ps -a --format 'table {{.Service}}\t{{.Status}}' ;;
   sign-in) need_env; sign_in ;;
+  admin-password) need_env; admin_password ;;
   logs) need_env; derive; everything logs --tail 200 "$@" ;;
   backup) need_env; backup ;;
   restore) restore "$@" ;;

@@ -11,9 +11,25 @@ export const visitor = (app, s) => new Client(`http://proxy:8083/${app}`, { orig
 
 const unescape = (s) => s.replaceAll('&amp;', '&').replaceAll('&#x2F;', '/').replaceAll('&#x3D;', '=').replaceAll('&quot;', '"').replaceAll('&#39;', "'");
 
+/** The person got no further: the password is not right, or something more than the password is asked. */
+export class Refused extends Error {
+  constructor(secondStep = false) {
+    super('the sign-in was not accepted');
+    this.secondStep = secondStep;
+  }
+}
+
 /** @returns a client that is signed in to the application */
 export async function signIn(app, s, secrets, auth) {
   if (s.shared) return throughKeycloak(app, s, auth, s.admin);
+  try {
+    return await withPassword(app, s, secrets);
+  } catch (err) {
+    throw err instanceof HttpError && [400, 401, 403].includes(err.status) ? new Refused() : err;
+  }
+}
+
+async function withPassword(app, s, secrets) {
   const client = visitor(app, s);
   const { email, password, name } = s.admin;
   if (app === 'workflows') {
@@ -60,7 +76,8 @@ export async function throughKeycloak(app, s, auth, { email, password }) {
       if (!action) break;
       const target = new URL(unescape(action), url);
       response = await step(target, 'POST', { username: email, password, credentialId: '' });
-      if (response.status === 200) throw new Error('Keycloak did not accept the sign-in');
+      // The same form again means a wrong password. Another page asks for a code, a new password or something else.
+      if (response.status === 200) throw new Refused(!/\bid="kc-form-login"/.test(await response.text()));
     }
     const next = await follow(response, url);
     if (next.origin === new URL(client.base).origin && !next.pathname.startsWith('/auth/')) {

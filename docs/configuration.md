@@ -96,10 +96,12 @@ The applications refuse addresses of your own network unless you name them. Add 
 | Setting | |
 | --- | --- |
 | `WB_SIGN_IN` | `shared`: one sign-in with Keycloak. `separate`: each application has its own, and Keycloak is not started. Chosen before the first start |
-| `WB_TIME_ZONE` | The time zone of the audit application, `Europe/Helsinki` by default |
+| `WB_TIME_ZONE` | The time zone of the audit application and of the weekly measurement, `Europe/Helsinki` by default |
+| `WB_ADMIN_EMAIL`, `WB_ADMIN_PASSWORD` | The sign-in that the workbench uses for making connections. Change it with `./workbench.sh admin-password` ([more](people.md#the-password-of-the-administrator)) |
+| `WB_AUTH_MASTER` | `open` opens the pages of the administrator of Keycloak itself on a server. Only for an emergency ([more](people.md#if-nobody-gets-in)) |
 | `WB_BIND`, `WB_HTTP_PORT`, `WB_HTTPS_PORT` | With your own domain: the address and the ports of the proxy |
 
-Do not change the passwords and keys (`WB_…_PASSWORD`, `WB_…_KEY`, `WB_…_SECRET`) after the first start. The databases and the encrypted
+Do not change the other passwords and keys (`WB_…_PASSWORD`, `WB_…_KEY`, `WB_…_SECRET`) after the first start. The databases and the encrypted
 credentials belong to them.
 
 ## Changing the containers

@@ -9,6 +9,7 @@ flowchart LR
     workflows -- AI work --> cluster[Distributed AI Framework]
     cluster --> model[(Ollama)]
     quality[RAG Quality Studio] -- test questions --> workflows
+    workflows -- weekly measurement --> quality
   end
 ```
 
@@ -27,11 +28,20 @@ administrator in the same way as a person, and
 4. makes the knowledge collection and the workflow, with a webhook as its trigger,
 5. gives the address and the secret of the webhook to Security Audit Toolkit,
 6. gives RAG Quality Studio an API key of AI Workflow Toolkit, for measuring the search,
-7. makes the example, if you chose it.
+7. gives AI Workflow Toolkit a token of RAG Quality Studio, for starting measurements,
+8. makes the example, if you chose it.
 
 It remembers what it has done, so it does nothing twice and does not touch what you have changed. A secret goes straight from the
-application that made it to the one that uses it, and is not written to a file or a log. The keys work for a year. A start that is
-less than two months from the end makes new ones, so start the workbench again at least twice a year.
+application that made it to the one that uses it, and is not written to a file or a log.
+
+### The keys last for a year
+
+No application has the password or the key of an administrator of another. Each connection has its own key or token with only the
+rights that it needs, and it works for 365 days. `./workbench.sh start` makes a new one when half of the time is left, puts it in the
+connection and removes the old one. So **run `./workbench.sh start` at least twice a year**, also on a server that never stops:
+the applications keep running while it does this. It needs the
+[present password of the administrator](people.md#the-password-of-the-administrator). If a
+key has already ended, the same command repairs the connection.
 
 ## The way of an assessment
 
@@ -48,6 +58,16 @@ less than two months from the end makes new ones, so start the workbench again a
   starts no workflow. A test checks this.
 - **The model has no rights.** It gets texts and gives a text. It cannot send, approve or change anything.
 - **The same report twice** makes one import, because the receiver knows its checksum.
+
+## The weekly measurement
+
+In the example, the workflow *Weekly check of search quality* runs every Monday at six. RAG Quality Studio asks the search its test
+questions and compares the answers with the previous measurement. When nothing has got worse, the workflow only tells the result.
+When something has, a person decides whether the list goes to Security Audit Toolkit. The severity is written in the workflow:
+medium, until you change it.
+
+It comes from a ready example in AI Workflow Toolkit. For your own knowledge, make a dataset of your own questions in RAG Quality
+Studio, and use the same example with it. The connections are ready also without the example company.
 
 ## The two desktop programs
 
