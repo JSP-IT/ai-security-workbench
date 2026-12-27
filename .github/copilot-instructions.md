@@ -15,6 +15,8 @@ scripts/check.sh                          # Compose and Caddy files
 ./workbench.sh start --mock               # then the rest
 npm run test:example
 PLAYWRIGHT_CHANNEL=chrome npm run test:page
+PLAYWRIGHT_CHANNEL=chrome npm run test:applications
+npm run test:keycloak                     # with the shared sign-in
 npm run test:operations
 ./workbench.sh remove --yes
 ```

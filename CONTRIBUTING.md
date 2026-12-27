@@ -21,8 +21,13 @@ The other tests need a running workbench with the example:
 npm run test:example                 # decides the waiting approval, so once for each installation
 npx playwright install chromium      # once, or use PLAYWRIGHT_CHANNEL=chrome
 npm run test:page
+npm run test:applications            # language, appearance and the shared sign-in in the applications
+npm run test:keycloak                # only with the shared sign-in
 npm run test:operations              # stops and starts applications, and restores a backup
 ```
+
+`npm run test:server` starts a second workbench with a domain of its own and https, and removes it. Stop the first one before it if
+there is little memory.
 
 To start from the beginning: `./workbench.sh remove --yes`. A second installation for tests, which leaves your own alone:
 `COMPOSE_PROJECT_NAME=wb-test WB_ENV_FILE=$PWD/.env.test ./workbench.sh start`. The ports are the same, so stop the other one first.

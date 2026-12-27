@@ -23,6 +23,11 @@
   };
   function texts() {
     for (const e of document.querySelectorAll('[data-t]')) say(e, e.dataset.t);
+    // Guides that are in both languages.
+    for (const a of document.querySelectorAll('[data-fi]')) {
+      a.dataset.en ??= a.href;
+      a.href = a.dataset[Preferences.get().language];
+    }
     document.title = text('name');
     document.getElementById('language').value = Preferences.get().language;
     document.getElementById('theme').value = Preferences.get().theme;

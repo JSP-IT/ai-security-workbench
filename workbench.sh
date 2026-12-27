@@ -67,9 +67,9 @@ need_docker() {
 
 check_settings() {
   local a apps
-  printf '%s' "$(get WB_DOMAIN)" | LC_ALL=C grep -Eq '^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z0-9]([a-z0-9-]*[a-z0-9])?$' ||
+  LC_ALL=C grep -Eq '^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z0-9]([a-z0-9-]*[a-z0-9])?$' <<<"$(get WB_DOMAIN)" ||
     fail "The domain must be a name with a dot, for example workbench.example.com." "Verkkotunnuksen pitää olla nimi, jossa on piste, esimerkiksi tyopoyta.example.com."
-  printf '%s' "$(get WB_ADMIN_EMAIL)" | LC_ALL=C grep -Eq '^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z0-9-]+$' ||
+  LC_ALL=C grep -Eq '^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z0-9-]+$' <<<"$(get WB_ADMIN_EMAIL)" ||
     fail "The email address of the administrator is not valid. Use small letters." "Ylläpitäjän sähköpostiosoite ei kelpaa. Kirjoita se pienin kirjaimin."
   case "$(get WB_LANGUAGE)" in fi | en) ;; *) fail "The language is fi or en." "Kieli on fi tai en." ;; esac
   case "$(get WB_SIGN_IN)" in shared | separate) ;; *) fail "The sign-in is shared or separate." "Kirjautuminen on shared tai separate." ;; esac
@@ -141,7 +141,6 @@ new_env() {
   put WB_ADMIN_PASSWORD "$(password)"
   put WB_EXAMPLE_PASSWORD "$(password)"
   put WB_SETUP_CODE "$(secret)"
-  put WB_QUALITY_TOKEN "$(secret)"
   for name in DB WORKFLOWS_DB CLUSTER_DB AUDIT_DB AUTH_DB AUTH_ADMIN; do put "WB_${name}_PASSWORD" "$(secret)"; done
   for name in WORKFLOWS CLUSTER QUALITY AUDIT; do
     put "WB_${name}_KEY" "$(key)"

@@ -174,7 +174,6 @@ services:
     profiles: [quality]
     environment:
       SECRET_KEY: ${WB_QUALITY_KEY}
-      ADMIN_TOKEN: ${WB_QUALITY_TOKEN}
       SETUP_CODE: ${WB_SETUP_CODE}
       PUBLIC_URL: ${WB_URL_SCHEME:-http}://quality.${WB_DOMAIN:-workbench.localhost}${WB_URL_PORT-:8540}
       COOKIE_SECURE: ${WB_HTTPS:-false}
@@ -243,7 +242,7 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: keycloak-admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${WB_AUTH_ADMIN_PASSWORD}
       JAVA_OPTS_KC_HEAP: -Xms96m -Xmx256m
-      JAVA_OPTS_APPEND: -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=64m -XX:+UseSerialGC
+      JAVA_OPTS_APPEND: -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=64m -XX:-UseG1GC -XX:+UseSerialGC
     volumes:
       - realm:/opt/keycloak/data/import:ro
     networks: [data, web]
@@ -331,7 +330,6 @@ services:
       WB_ADMIN_PASSWORD: ${WB_ADMIN_PASSWORD}
       WB_EXAMPLE_PASSWORD: ${WB_EXAMPLE_PASSWORD}
       WB_SETUP_CODE: ${WB_SETUP_CODE}
-      WB_QUALITY_TOKEN: ${WB_QUALITY_TOKEN}
       WB_MODEL_SOURCE: ${WB_MODEL_SOURCE:-ollama}
       WB_OLLAMA_URL: ${WB_OLLAMA_URL:-}
       WB_MODEL: ${WB_MODEL:-gemma3:4b}

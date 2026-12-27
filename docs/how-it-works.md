@@ -54,6 +54,13 @@ less than two months from the end makes new ones, so start the workbench again a
 Document Privacy Studio and Local Redact Studio are not connected to the workbench, on purpose: they never use the network. Use
 them before you give a file to a workflow, or add a picture or a log to an assessment as evidence. You move the file yourself.
 
+- Document Privacy Studio reads DOCX, XLSX, PPTX and ODT files, and only tells what it finds. It does not read PDF files.
+- Local Redact Studio covers areas of PNG and JPEG pictures and parts of plain text files, and saves a copy.
+
+Their guides tell what to use for what, and what neither of them does:
+[documents](https://github.com/JSP-IT/document-privacy-studio/blob/main/docs/safe-sharing.md),
+[pictures and logs](https://github.com/JSP-IT/local-redact-studio/blob/main/docs/safe-sharing.md).
+
 ## The network
 
 Everything goes through Caddy. By default it listens only to your own computer, at the port 8540. The databases are in a

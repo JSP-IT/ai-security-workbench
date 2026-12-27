@@ -19,8 +19,8 @@ programs for the moment before a file goes anywhere. In English and in Finnish (
 | [Distributed AI Framework](https://github.com/JSP-IT/distributed-ai-framework) | Your own computers share the work of a language model | Workbench |
 | [RAG Quality Studio](https://github.com/JSP-IT/rag-quality-studio) | Measures how well an AI finds the right documents | Workbench |
 | [Security Audit Toolkit](https://github.com/JSP-IT/security-audit-toolkit) | Security assessments with evidence, risks and corrections | Workbench |
-| [Document Privacy Studio](https://github.com/JSP-IT/document-privacy-studio) | Shows what a document reveals besides its text | Your computer: Windows, macOS, Linux |
-| [Local Redact Studio](https://github.com/JSP-IT/local-redact-studio) | Covers the secrets in a picture or a log | Your computer: Windows, Linux |
+| [Document Privacy Studio](https://github.com/JSP-IT/document-privacy-studio) | Shows what a Word, Excel, PowerPoint or OpenDocument text file reveals besides its text | Your computer: Windows, macOS, Linux |
+| [Local Redact Studio](https://github.com/JSP-IT/local-redact-studio) | Covers the secrets in a PNG or JPEG picture or a text file | Your computer: Windows, Linux |
 
 Each of them also works alone, without the others and without this repository. The link of each leads to its own installation
 guide.

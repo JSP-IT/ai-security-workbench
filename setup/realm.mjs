@@ -2,7 +2,7 @@
 // people. Later changes are made in Keycloak's own pages.
 import { ADMIN_NAME, APPS, CLIENT_IDS, EXAMPLE_PEOPLE, GROUPS, LEVELS } from './names.mjs';
 
-const INTERNAL = { workflows: 'http://workflows:8530', cluster: 'http://cluster:8520', quality: 'http://quality:8080', audit: 'http://proxy:8081' };
+const INTERNAL = { workflows: 'http://workflows:8530', cluster: 'http://cluster:8520', quality: 'http://quality:8080', audit: 'http://audit:8080' };
 const NAMES = {
   workflows: { en: 'AI Workflow Toolkit', fi: 'Tekoälytyönkulut' },
   cluster: { en: 'Distributed AI Framework', fi: 'Hajautettu tekoäly' },
@@ -53,7 +53,8 @@ export function realm(s, secrets) {
       directAccessGrantsEnabled: false,
       serviceAccountsEnabled: false,
       frontchannelLogout: false,
-      fullScopeAllowed: true,
+      // The tokens for an application carry only its own roles, and no rights in Keycloak.
+      fullScopeAllowed: false,
       attributes: {
         'pkce.code.challenge.method': 'S256',
         'backchannel.logout.url': `${INTERNAL[app]}/auth/oidc/backchannel-logout`,
@@ -104,6 +105,8 @@ export function realm(s, secrets) {
     internationalizationEnabled: true,
     supportedLocales: ['fi', 'en'],
     defaultLocale: l,
+    // Texts that Keycloak does not have in Finnish.
+    localizationTexts: { fi: { showPassword: 'Näytä salasana', hidePassword: 'Piilota salasana' } },
     accessTokenLifespan: 300,
     ssoSessionIdleTimeout: 28800,
     ssoSessionMaxLifespan: 43200,

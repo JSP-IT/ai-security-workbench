@@ -77,8 +77,16 @@ jobs:
         run: npm run test:example
       - name: The start page
         run: npm run test:page
+      - name: The sign-in service by itself
+        if: matrix.sign-in == 'shared'
+        run: npm run test:keycloak
+      - name: The applications follow the choices and share the sign-in
+        run: npm run test:applications
       - name: Starting again, an application that is down or left out, and a backup
         run: npm run test:operations
+      - name: A server with a domain and https
+        if: matrix.sign-in == 'separate'
+        run: ./workbench.sh stop && npm run test:server
       - name: Logs
         if: failure()
         run: ./workbench.sh status; ./workbench.sh logs

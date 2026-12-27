@@ -39,6 +39,6 @@ can get in otherwise, at `/admin/` of the same address.
 
 ## Without the shared sign-in
 
-`./workbench.sh start --sign-in separate`, before the first start, leaves Keycloak out and saves about MEMORY_KEYCLOAK of memory. Each application then
+`./workbench.sh start --sign-in separate`, before the first start, leaves Keycloak out and saves about 500 MB of memory. Each application then
 has its own people and passwords. The administrator and the example people are made in all of them with the same sign-in, but
 you sign in to each, and later changes are made in each.

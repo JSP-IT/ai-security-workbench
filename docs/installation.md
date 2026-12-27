@@ -106,11 +106,19 @@ copy it to another computer.
 
 ## Memory
 
-Measured on Linux with the example running and nobody using it:
+Measured on Linux after the first start with the example, with the mock model:
 
 | Part | Memory in use | Limit |
 | --- | --- | --- |
-| MEMORY_TABLE |
+| Keycloak, the shared sign-in | 490 MB, for a moment 640 MB | 768 MB |
+| Security Audit Toolkit | 170 MB | 512 MB |
+| AI Workflow Toolkit | 75 MB | 384 MB |
+| Distributed AI Framework | 70 MB, and 20 MB for the agent | 192 MB and 512 MB |
+| PostgreSQL | 90 MB | 384 MB |
+| RAG Quality Studio | 40 MB | 256 MB |
+| Caddy | 25 MB | 128 MB |
+| Together | about 1 GB | |
+| The language model | its size and about 1 GB more | 6 GB, `WB_OLLAMA_MEMORY` |
 
 ## When something does not work
 

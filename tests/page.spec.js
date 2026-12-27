@@ -50,6 +50,7 @@ for (const language of ['en', 'fi']) {
         await expect(cards.nth(i).locator('.state')).toContainText(language === 'fi' ? 'omalle tietokoneelle' : 'your own computer');
         await expect(cards.nth(i).locator('.state')).toContainText('Linux');
         await expect(cards.nth(i).getByRole('link', { name: `${language === 'fi' ? 'Lataa' : 'Download'} ${NAMES[language][i]}` })).toHaveAttribute('href', `https://github.com/JSP-IT/${repository}/releases/latest`);
+        await expect(cards.nth(i).getByRole('link', { name: language === 'fi' ? 'Ennen jakamista' : 'Before you share' })).toHaveAttribute('href', `https://github.com/JSP-IT/${repository}/blob/main/docs/${language === 'fi' ? 'fi/' : ''}safe-sharing.md`);
       }
       const sizes = await cards.evaluateAll((all) => all.map((c) => Math.round(c.getBoundingClientRect().width)));
       expect(new Set(sizes).size).toBe(1);
