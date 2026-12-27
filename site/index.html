@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex">
+  <title>AI Security Workbench</title>
+  <link rel="icon" href="icons/workbench.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="js/preferences.js"></script>
+</head>
+<body>
+  <a class="skip" href="#apps" data-t="skip">Skip to the applications</a>
+  <header class="top">
+    <div class="wide">
+      <p class="brand"><img src="icons/workbench.svg" alt="" width="28" height="28"> <span data-t="name">AI Security Workbench</span></p>
+      <div class="choices">
+        <label><span data-t="language">Language</span>
+          <select id="language" autocomplete="off"><option value="fi" lang="fi">Suomi</option><option value="en" lang="en">English</option></select>
+        </label>
+        <label><span data-t="theme">Appearance</span>
+          <select id="theme" autocomplete="off"><option value="system" data-t="system">As in the system</option><option value="light" data-t="light">Light</option><option value="dark" data-t="dark">Dark</option></select>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="wide">
+    <section class="intro">
+      <h1 data-t="title">Six tools for careful AI and security work</h1>
+      <p data-t="intro">Four of them run here and know each other. Two run on your own computer, before a file goes anywhere. Each one also works alone.</p>
+    </section>
+
+    <section id="apps" aria-labelledby="apps-title" tabindex="-1">
+      <h2 id="apps-title" class="hidden" data-t="apps">Applications</h2>
+      <ul class="cards">
+        <li class="card" data-app="workflows">
+          <img src="icons/workflows.svg" alt="" width="40" height="40">
+          <h3 data-t="workflows">AI Workflow Toolkit</h3>
+          <p data-t="workflows.what">Workflows where AI does the first draft and a person decides. Every step can be looked at afterwards.</p>
+          <p class="state" data-state="checking" data-t="checking" role="status">Checking</p>
+          <p class="go"><a class="button" data-open="workflows"><span data-t="open">Open</span><span class="hidden" data-t="workflows"> AI Workflow Toolkit</span></a> <a href="https://github.com/JSP-IT/ai-workflow-toolkit"><span data-t="about">Guide</span><span class="hidden" data-t="workflows"> AI Workflow Toolkit</span></a></p>
+        </li>
+        <li class="card" data-app="cluster">
+          <img src="icons/cluster.svg" alt="" width="40" height="40">
+          <h3 data-t="cluster">Distributed AI Framework</h3>
+          <p data-t="cluster.what">Your own computers share the work of a language model. Each owner decides what theirs may do.</p>
+          <p class="state" data-state="checking" data-t="checking" role="status">Checking</p>
+          <p class="go"><a class="button" data-open="cluster"><span data-t="open">Open</span><span class="hidden" data-t="cluster"> Distributed AI Framework</span></a> <a href="https://github.com/JSP-IT/distributed-ai-framework"><span data-t="about">Guide</span><span class="hidden" data-t="cluster"> Distributed AI Framework</span></a></p>
+        </li>
+        <li class="card" data-app="quality">
+          <img src="icons/quality.svg" alt="" width="40" height="40">
+          <h3 data-t="quality">RAG Quality Studio</h3>
+          <p data-t="quality.what">Measures how well an AI finds the right documents, with questions whose answers you know.</p>
+          <p class="state" data-state="checking" data-t="checking" role="status">Checking</p>
+          <p class="go"><a class="button" data-open="quality"><span data-t="open">Open</span><span class="hidden" data-t="quality"> RAG Quality Studio</span></a> <a href="https://github.com/JSP-IT/rag-quality-studio"><span data-t="about">Guide</span><span class="hidden" data-t="quality"> RAG Quality Studio</span></a></p>
+        </li>
+        <li class="card" data-app="audit">
+          <img src="icons/audit.svg" alt="" width="40" height="40">
+          <h3 data-t="audit">Security Audit Toolkit</h3>
+          <p data-t="audit.what">Security assessments with evidence, risks and corrections, from the first question to the report.</p>
+          <p class="state" data-state="checking" data-t="checking" role="status">Checking</p>
+          <p class="go"><a class="button" data-open="audit"><span data-t="open">Open</span><span class="hidden" data-t="audit"> Security Audit Toolkit</span></a> <a href="https://github.com/JSP-IT/security-audit-toolkit"><span data-t="about">Guide</span><span class="hidden" data-t="audit"> Security Audit Toolkit</span></a></p>
+        </li>
+        <li class="card" data-app="privacy">
+          <img src="icons/privacy.svg" alt="" width="40" height="40">
+          <h3>Document Privacy Studio</h3>
+          <p data-t="privacy.what">Shows what a document reveals besides its text, such as names, comments and hidden sheets, before you share it.</p>
+          <p class="state" data-state="own" data-t="privacy.where">You install it on your own computer, and it works without a network. Windows, macOS (Apple silicon) and Linux.</p>
+          <p class="go"><a class="button" href="https://github.com/JSP-IT/document-privacy-studio/releases/latest"><span data-t="download">Download</span><span class="hidden"> Document Privacy Studio</span></a> <a href="https://github.com/JSP-IT/document-privacy-studio"><span data-t="about">Guide</span><span class="hidden"> Document Privacy Studio</span></a></p>
+        </li>
+        <li class="card" data-app="redact">
+          <img src="icons/redact.svg" alt="" width="40" height="40">
+          <h3>Local Redact Studio</h3>
+          <p data-t="redact.what">Covers the secrets in a screenshot or a log and saves the result as a new file. You check it before you share it.</p>
+          <p class="state" data-state="own" data-t="redact.where">You install it on your own computer, and it works without a network. Windows and Linux.</p>
+          <p class="go"><a class="button" href="https://github.com/JSP-IT/local-redact-studio/releases/latest"><span data-t="download">Download</span><span class="hidden"> Local Redact Studio</span></a> <a href="https://github.com/JSP-IT/local-redact-studio"><span data-t="about">Guide</span><span class="hidden"> Local Redact Studio</span></a></p>
+        </li>
+      </ul>
+      <noscript><p class="note">This page needs JavaScript to show which applications are running. The applications are at the same address with the names workflows, cluster, quality and audit in front of it.</p></noscript>
+    </section>
+
+    <section aria-labelledby="together-title">
+      <h2 id="together-title" data-t="together">How they work together</h2>
+      <div class="together">
+        <div class="drawing">
+          <svg class="large" viewBox="0 0 960 372" role="img" aria-labelledby="drawing-large">
+            <title id="drawing-large" data-t="drawing">A drawing of the connections. The same things are told in the list.</title>
+            <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="tip" d="M0 0 8 4 0 8z"/></marker><marker id="tip-soft" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="tip soft" d="M0 0 8 4 0 8z"/></marker></defs>
+            <rect class="zone own" x="1" y="1" width="262" height="370" rx="14"/><text class="zone-name" x="18" y="30" data-t="own">On your own computer</text>
+            <rect class="zone" x="372" y="1" width="587" height="370" rx="14"/><text class="zone-name" x="390" y="30" data-t="here">In this workbench</text>
+            <path class="line soft" d="M264 186H294"/>
+            <path class="line soft" d="M334 196 388 270" marker-end="url(#tip-soft)"/>
+            <path class="line soft" d="M334 176 388 102" marker-end="url(#tip-soft)"/>
+            <path class="line" d="M460 124V248" marker-end="url(#tip)"/>
+            <path class="line" d="M548 252V128" marker-end="url(#tip)"/>
+            <path class="line" d="M618 284H710" marker-end="url(#tip)"/>
+            <path class="line" d="M740 124 622 250" marker-end="url(#tip)"/>
+            <g class="person"><circle cx="315" cy="177" r="7"/><path d="M302 200a13 13 0 0 1 26 0z"/></g>
+            <g class="node"><rect x="18" y="68" width="228" height="64" rx="10"/><image href="icons/privacy.svg" x="30" y="84" width="32" height="32"/><text x="72" y="105">Document Privacy Studio</text></g>
+            <g class="node"><rect x="18" y="240" width="228" height="64" rx="10"/><image href="icons/redact.svg" x="30" y="256" width="32" height="32"/><text x="72" y="277">Local Redact Studio</text></g>
+            <g class="node"><rect x="390" y="56" width="228" height="64" rx="10"/><image href="icons/audit.svg" x="402" y="72" width="32" height="32"/><text x="444" y="93" data-t="audit">Security Audit Toolkit</text></g>
+            <g class="node"><rect x="390" y="252" width="228" height="64" rx="10"/><image href="icons/workflows.svg" x="402" y="268" width="32" height="32"/><text x="444" y="289" data-t="workflows">AI Workflow Toolkit</text></g>
+            <g class="node"><rect x="714" y="56" width="228" height="64" rx="10"/><image href="icons/quality.svg" x="726" y="72" width="32" height="32"/><text x="768" y="93" data-t="quality">RAG Quality Studio</text></g>
+            <g class="node"><rect x="714" y="252" width="228" height="64" rx="10"/><image href="icons/cluster.svg" x="726" y="268" width="32" height="32"/><text x="768" y="289" data-t="cluster">Distributed AI Framework</text></g>
+            <g class="mark"><circle cx="315" cy="226" r="12"/><text x="315" y="230.5">A</text></g>
+            <g class="mark"><circle cx="460" cy="186" r="12"/><text x="460" y="190.5">B</text></g>
+            <g class="mark"><circle cx="664" cy="284" r="12"/><text x="664" y="288.5">C</text></g>
+            <g class="mark"><circle cx="548" cy="186" r="12"/><text x="548" y="190.5">D</text></g>
+            <g class="mark"><circle cx="682" cy="186" r="12"/><text x="682" y="190.5">E</text></g>
+          </svg>
+          <svg class="small" viewBox="0 0 340 716" role="img" aria-labelledby="drawing-small">
+            <title id="drawing-small" data-t="drawing">A drawing of the connections. The same things are told in the list.</title>
+            <defs><marker id="tip-2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="tip" d="M0 0 8 4 0 8z"/></marker><marker id="tip-soft-2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="tip soft" d="M0 0 8 4 0 8z"/></marker></defs>
+            <rect class="zone own" x="1" y="1" width="338" height="196" rx="14"/><text class="zone-name" x="56" y="28" data-t="own">On your own computer</text>
+            <rect class="zone" x="1" y="276" width="338" height="439" rx="14"/><text class="zone-name" x="56" y="304" data-t="here">In this workbench</text>
+            <path class="line soft" d="M236 198V212"/><path class="line soft" d="M236 252V318" marker-end="url(#tip-soft-2)"/>
+            <path class="line soft" d="M216 236H28V464H50" marker-end="url(#tip-soft-2)"/>
+            <path class="line" d="M118 384V430" marker-end="url(#tip-2)"/>
+            <path class="line" d="M222 432V388" marker-end="url(#tip-2)"/>
+            <path class="line" d="M170 496V542" marker-end="url(#tip-2)"/>
+            <path class="line" d="M284 666H312V464H290" marker-end="url(#tip-2)"/>
+            <g class="person"><circle cx="236" cy="222" r="7"/><path d="M223 245a13 13 0 0 1 26 0z"/></g>
+            <g class="node"><rect x="54" y="42" width="232" height="60" rx="10"/><image href="icons/privacy.svg" x="66" y="56" width="32" height="32"/><text x="108" y="77">Document Privacy Studio</text></g>
+            <g class="node"><rect x="54" y="118" width="232" height="60" rx="10"/><image href="icons/redact.svg" x="66" y="132" width="32" height="32"/><text x="108" y="153">Local Redact Studio</text></g>
+            <g class="node"><rect x="54" y="322" width="232" height="60" rx="10"/><image href="icons/audit.svg" x="66" y="336" width="32" height="32"/><text x="108" y="357" data-t="audit">Security Audit Toolkit</text></g>
+            <g class="node"><rect x="54" y="434" width="232" height="60" rx="10"/><image href="icons/workflows.svg" x="66" y="448" width="32" height="32"/><text x="108" y="469" data-t="workflows">AI Workflow Toolkit</text></g>
+            <g class="node"><rect x="54" y="546" width="232" height="60" rx="10"/><image href="icons/cluster.svg" x="66" y="560" width="32" height="32"/><text x="108" y="581" data-t="cluster">Distributed AI Framework</text></g>
+            <g class="node"><rect x="54" y="636" width="232" height="60" rx="10"/><image href="icons/quality.svg" x="66" y="650" width="32" height="32"/><text x="108" y="671" data-t="quality">RAG Quality Studio</text></g>
+            <g class="mark"><circle cx="272" cy="236" r="12"/><text x="272" y="240.5">A</text></g>
+            <g class="mark"><circle cx="118" cy="406" r="12"/><text x="118" y="410.5">B</text></g>
+            <g class="mark"><circle cx="170" cy="518" r="12"/><text x="170" y="522.5">C</text></g>
+            <g class="mark"><circle cx="222" cy="410" r="12"/><text x="222" y="414.5">D</text></g>
+            <g class="mark"><circle cx="312" cy="576" r="12"/><text x="312" y="580.5">E</text></g>
+          </svg>
+        </div>
+        <dl class="ways">
+          <div><dt>A</dt><dd data-t="way.a">You check a document, or cover the secrets in a log or a picture, before you give it to a workflow or add it to an assessment as evidence. You move the file yourself: nothing happens by itself.</dd></div>
+          <div><dt>B</dt><dd data-t="way.b">When an assessment is completed, its report goes to a workflow in a signed message.</dd></div>
+          <div><dt>C</dt><dd data-t="way.c">The workflow gives its AI work to the cluster. Your computers share it, and the texts stay on them.</dd></div>
+          <div><dt>D</dt><dd data-t="way.d">What a person approves in the workflow goes back to the assessment application, where each finding waits for a decision.</dd></div>
+          <div><dt>E</dt><dd data-t="way.e">The quality application asks the search of the workflows test questions and tells how often it finds the right guideline.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section id="example" aria-labelledby="example-title" hidden>
+      <h2 id="example-title" data-t="example">Try the example</h2>
+      <p class="lead"><span data-t="example.intro">The yearly security assessment of an invented company is ready. Its worst finding:</span> <q data-t="example.risk">Remote access lacks two-step sign-in</q></p>
+      <p class="note" id="mock" hidden data-t="example.mock">This installation has no real AI model. The proposals are trial text that starts with [mock].</p>
+      <ol class="steps">
+        <li><h3><a data-go="assessment" data-app-link="audit" data-t="step1">Look at the assessment</a></h3><p data-t="step1.what">Five requirements are not met or are met only in part. The notes tell what was found.</p></li>
+        <li><h3><a data-go="workflow" data-app-link="workflows" data-t="step2">See what the workflow does</a></h3><p data-t="step2.what">It has started by itself. For each gap it looks up the guideline of the company and asks AI for a proposal. The cluster does the texts as one job.</p></li>
+        <li><h3><a data-go="approvals" data-app-link="workflows" data-t="step3">Decide</a></h3><p data-t="step3.what">Read the proposals and approve them. Until then nothing is sent. The people below who may do daily work can decide.</p></li>
+        <li><h3><a data-go="imports" data-app-link="audit" data-t="step4">Look at what came back</a></h3><p data-t="step4.what">The approved proposals are now findings in the assessment application. Choose which of them become risks.</p></li>
+        <li><h3><a data-go="quality" data-app-link="quality" data-t="step5">Check the search</a></h3><p data-t="step5.what">Eight test questions tell how well the workflow finds the right guideline.</p></li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="people-title">
+      <h2 id="people-title" data-t="people">Who may do what</h2>
+      <p class="lead" id="sign-in-way" data-t="signin.shared">You sign in once, and the same sign-in opens every application.</p>
+      <ul class="levels">
+        <li data-level="viewer"><h3 data-t="viewer">Reader</h3><p data-t="viewer.may">Reads everything and changes nothing.</p></li>
+        <li data-level="auditor"><h3 data-t="auditor">Auditor</h3><p data-t="auditor.may">Also reads the logs, the people and the settings. In the assessment application makes assessments.</p></li>
+        <li data-level="operator"><h3 data-t="operator">User</h3><p data-t="operator.may">Does the daily work: decides on proposals, runs measurements and answers assessments.</p></li>
+        <li data-level="admin"><h3 data-t="admin">Administrator</h3><p data-t="admin.may">Also keeps the people, the connections and the settings.</p></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer><div class="wide">
+    <p><a href="https://github.com/JSP-IT/ai-security-workbench" data-t="source">Source code and instructions</a></p>
+    <p data-t="footer">This page gets nothing from outside this workbench and does not collect anything about you.</p>
+  </div></footer>
+  <script src="js/fi.js"></script>
+  <script src="js/page.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+name: An idea
+description: Something that would make the workbench better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to do, and what makes it hard now?
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?

@@ -1,0 +1,152 @@
+# The start page and the applications, each with a name of its own. The addresses come from compose.yaml. With https://
+# addresses Caddy gets and renews the certificates by itself.
+{
+	admin off
+	servers {
+		# Large files go to the applications, which have limits of their own.
+		timeouts {
+			read_header 10s
+		}
+	}
+}
+
+(common) {
+	encode zstd gzip
+	header -Server
+	header -Via
+}
+
+# When an application is left out or down, the browser gets a plain answer and not an empty page.
+(app) {
+	import common
+	reverse_proxy {args[0]} {
+		lb_try_duration 2s
+		transport http {
+			dial_timeout 2s
+		}
+	}
+	handle_errors 502 503 504 {
+		header Content-Type "text/html; charset=utf-8"
+		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+		header Cache-Control no-store
+		root * /srv/site
+		rewrite * /down.html
+		file_server {
+			status 503
+		}
+	}
+}
+
+# Tells the start page only whether an application answers.
+(status) {
+	handle /status/{args[0]} {
+		header Cache-Control no-store
+		rewrite * {args[2]}
+		reverse_proxy {args[1]} {
+			transport http {
+				dial_timeout 2s
+				response_header_timeout 4s
+			}
+			@up status 2xx
+			handle_response @up {
+				respond 204
+			}
+			handle_response {
+				respond 503
+			}
+		}
+	}
+}
+
+{$WB_HOME} {
+	import common
+	header {
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Cross-Origin-Opener-Policy same-origin
+		Cross-Origin-Resource-Policy same-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Cache-Control no-cache
+	}
+	import status workflows workflows:8530 /api/health
+	import status cluster cluster:8520 /readyz
+	import status quality quality:8080 /healthz
+	import status audit audit:8080 /health
+	import status auth auth:8080 /realms/workbench/.well-known/openid-configuration
+	handle /workbench.json {
+		root * /srv/page
+		file_server
+	}
+	handle {
+		root * /srv/site
+		file_server
+	}
+	handle_errors 502 503 504 {
+		respond 503
+	}
+}
+
+{$WB_WORKFLOWS} {
+	import app workflows:8530
+}
+
+{$WB_CLUSTER} {
+	import app cluster:8520
+}
+
+{$WB_QUALITY} {
+	import app quality:8080
+}
+
+{$WB_AUDIT} {
+	import app audit:8080
+}
+
+{$WB_AUTH} {
+	import app auth:8080
+}
+
+# Only inside the network of the containers. With a domain of its own the audit application takes nothing without https. Its
+# neighbours come through here, and this address tells it that the way is the same as from the proxy.
+http://proxy:8081 {
+	reverse_proxy audit:8080 {
+		header_up X-Forwarded-Proto https
+	}
+}
+
+# The setup container uses the applications with separate sign-ins here, as if it came to their public addresses. It does not
+# need a certificate, so it also works when only the browser trusts the one that Caddy has made.
+(neighbour) {
+	handle_path /{args[0]}/* {
+		reverse_proxy {args[1]} {
+			header_up Host {args[0]}.{$WB_DOMAIN}{$WB_URL_PORT}
+			header_up X-Forwarded-Host {args[0]}.{$WB_DOMAIN}{$WB_URL_PORT}
+			header_up X-Forwarded-Proto {$WB_URL_SCHEME}
+		}
+	}
+}
+
+http://proxy:8083 {
+	import neighbour workflows workflows:8530
+	import neighbour cluster cluster:8520
+	import neighbour quality quality:8080
+	import neighbour audit audit:8080
+	handle_errors {
+		respond 503
+	}
+}
+
+http://:8082 {
+	respond 200
+}
+
+# On your own computer people write localhost. The applications need names, so the start page has one too.
+http://localhost:8540, http://127.0.0.1:8540, http://[::1]:8540 {
+	redir {$WB_HOME}{uri}
+}
+
+# Any other name is not ours.
+http://:8540 {
+	respond 421
+}

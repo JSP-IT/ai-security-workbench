@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SHELLCHECK_IMAGE: koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
+
+# Verification only. This workflow never publishes or deploys anything.
+jobs:
+  check:
+    name: Lint and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci --no-fund --ignore-scripts
+      - name: Pages and scripts
+        run: npm run lint
+      - run: npm test
+      - name: Shell scripts
+        run: docker run --rm -v "$PWD:/mnt:ro" "$SHELLCHECK_IMAGE" workbench.sh db/init.sh scripts/check.sh
+      - name: Compose and Caddy files, on your own computer and with a domain
+        run: scripts/check.sh
+      - name: Audit the dependencies for known vulnerabilities
+        run: npm audit --audit-level=low
+      - name: Version, changelog and release notes agree
+        run: |
+          version=$(cat VERSION)
+          test "$(node -p "require('./package.json').version")" = "$version" || { echo "::error::package.json has another version than VERSION"; exit 1; }
+          test -f ".github/release-notes-v$version.md" || { echo "::error::.github/release-notes-v$version.md is missing"; exit 1; }
+          grep -q "## \[$version\]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no entry for $version"; exit 1; }
+
+  whole:
+    name: The whole (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "Finnish, one sign-in", language: fi, sign-in: shared }
+          - { name: "English, separate sign-ins", language: en, sign-in: separate }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci --no-fund --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Start with the mock model
+        run: ./workbench.sh start --mock --language "$LANGUAGE_TO_USE" --sign-in "$SIGN_IN"
+        env:
+          LANGUAGE_TO_USE: ${{ matrix.language }}
+          SIGN_IN: ${{ matrix.sign-in }}
+      - name: The example case from one end to the other
+        run: npm run test:example
+      - name: The start page
+        run: npm run test:page
+      - name: Starting again, an application that is down or left out, and a backup
+        run: npm run test:operations
+      - name: Logs
+        if: failure()
+        run: ./workbench.sh status; ./workbench.sh logs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-report-${{ matrix.sign-in }}
+          path: playwright-report/
+          retention-days: 7
