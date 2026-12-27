@@ -26,12 +26,11 @@ jobs:
           test -f ".github/release-notes-v$version.md"
       - name: Check that every image of the workbench can be downloaded
         run: |
-          cp /dev/null empty.env
-          for image in $(docker compose --env-file empty.env -f compose.yaml --profile '*' config --images 2>/dev/null | sort -u); do
+          scripts/images.sh >images.txt
+          while read -r image; do
             docker manifest inspect "$image" >/dev/null || { echo "::error::$image is not published"; exit 1; }
-          done
-        env:
-          WB_DB_PASSWORD: only-for-reading-the-file
+          done <images.txt
+          rm images.txt
       - name: Package
         run: |
           name="ai-security-workbench-${GITHUB_REF_NAME}"

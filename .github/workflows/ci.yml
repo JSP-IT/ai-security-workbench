@@ -36,9 +36,9 @@ jobs:
         run: npm run lint
       - run: npm test
       - name: Shell scripts
-        run: docker run --rm -v "$PWD:/mnt:ro" "$SHELLCHECK_IMAGE" workbench.sh db/init.sh scripts/check.sh
+        run: docker run --rm -v "$PWD:/mnt:ro" "$SHELLCHECK_IMAGE" workbench.sh db/init.sh scripts/check.sh scripts/images.sh
       - name: Compose and Caddy files, on your own computer and with a domain
-        run: scripts/check.sh
+        run: scripts/check.sh && scripts/images.sh
       - name: Audit the dependencies for known vulnerabilities
         run: npm audit --audit-level=low
       - name: Version, changelog and release notes agree
