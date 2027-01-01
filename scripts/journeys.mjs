@@ -706,7 +706,8 @@ const journeys = {
       await auditor.start();
       await auditor.follow(auditor.page.locator('[data-open=audit]'));
       await auditor.menu(/^(Riskit|Risks)$/);
-      await auditor.button(/^(Uusi riski|New risk)$/).click();
+      // An empty list of risks has the button in the middle of the page too.
+      await auditor.button(/^(Uusi riski|New risk)$/).first().click();
       const { page } = auditor;
       const dialog = page.getByRole('dialog');
       await dialog.getByLabel(/^(Otsikko|Title)/).fill(title);
