@@ -21,7 +21,7 @@ async function counts() {
   const all = {
     connections: [w, '/api/v1/connections'], collections: [w, '/api/v1/collections'], workflows: [w, '/api/v1/workflows'], keys: [w, '/api/v1/api-keys'], runs: [w, '/api/v1/runs'],
     nodes: [c, '/api/v1/nodes'], tokens: [c, '/api/v1/tokens'], endpoints: [q, '/api/v1/endpoints'], datasets: [q, '/api/v1/datasets'], measurements: [q, '/api/v1/runs'], programs: [q, '/api/v1/tokens'],
-    assessments: [a, `${org}/assessments`], imports: [a, `${org}/import-tokens`], members: [a, `${org}/members`], deliveries: [a, `${org}/webhook/deliveries`],
+    assessments: [a, `${org}/assessments`], imports: [a, `${org}/import-tokens`], members: [a, `${org}/members`], webhooks: [a, `${org}/webhooks`], deliveries: [a, `${org}/webhook/deliveries`], baselines: [q, '/api/v1/baselines'],
   };
   const found = {};
   for (const [name, [client, path]] of Object.entries(all)) found[name] = list(await client.get(path)).length;
@@ -45,14 +45,14 @@ async function keys() {
   for (const [app, path] of Object.entries(lists)) found[app] = list(await (await admin(app)).get(path)).filter((k) => !k.revokedAt).map((k) => k.id);
   return found;
 }
-/** Makes the workbench believe that the keys were made long ago. */
-function age() {
-  const script = `const f = '/state/state.json', fs = require('fs'), s = JSON.parse(fs.readFileSync(f));
-    for (const k of Object.keys(s)) if (k.endsWith('Until')) s[k] = new Date(Date.now() + 100 * 86400000).toISOString();
-    fs.writeFileSync(f, JSON.stringify(s));`;
-  const aged = workbench('compose', 'run', '--rm', '-T', 'setup', 'node', '-e', script);
-  assert.equal(aged.code, 0, aged.text);
+/** Changes what the setup remembers: `change` is a statement that changes s. */
+function remembers(change) {
+  const script = `const f = '/state/state.json', fs = require('fs'), s = JSON.parse(fs.readFileSync(f)); ${change}; fs.writeFileSync(f, JSON.stringify(s));`;
+  const done = workbench('compose', 'run', '--rm', '-T', 'setup', 'node', '-e', script);
+  assert.equal(done.code, 0, done.text);
 }
+/** Makes the workbench believe that the keys were made long ago. */
+const age = () => remembers("for (const k of Object.keys(s)) if (k.endsWith('Until')) s[k] = new Date(Date.now() + 100 * 86400000).toISOString()");
 const lines = (text, sign) => text.split('\n').filter((x) => x.startsWith(`  ${sign}`)).length;
 function renewed(before, now, names = Object.keys(before)) {
   for (const app of names) {
@@ -136,6 +136,41 @@ test('the administrator changes the password, and the workbench goes on', async 
     tell(old);
   }
   renewed(before, await keys());
+});
+
+test('workflows of an earlier version stay as they are until somebody asks for the new ones', async () => {
+  const w = await admin('workflows');
+  const a = await admin('audit');
+  const org = `/api/v1/organizations/${(await a.get('/api/v1/me')).organizations[0].id}`;
+  const { links } = await page();
+  const [main, weekly, critical] = [links.workflow, links.weekly, links.critical].map((path) => `/api/v1${path}`);
+  const versions = async (path) => list(await w.get(`${path}/versions`)).length;
+  // What an installation from that time does not have.
+  for (const x of list(await a.get(`${org}/webhooks`)).filter((y) => y.riskCritical)) await a.call('DELETE', `${org}/webhooks/${x.id}`);
+  await w.patch(critical, { archived: true });
+  await w.call('DELETE', critical);
+  remembers("for (const k of Object.keys(s)) if (/^critical|^workflowForm$|^baseline$/.test(k)) delete s[k]");
+  const [before, mainBefore, weeklyBefore] = [await counts(), await versions(main), await versions(weekly)];
+
+  const plain = workbench('start');
+  assert.equal(plain.code, 0, plain.text);
+  assert.match(plain.text, /--new-workflows/);
+  assert.equal(lines(plain.text, '+'), 0, plain.text);
+  assert.deepEqual(await counts(), before);
+  assert.equal(await versions(main), mainBefore);
+  assert.equal((await page()).links.critical, undefined);
+
+  const taken = workbench('start', '--new-workflows');
+  assert.equal(taken.code, 0, taken.text);
+  assert.ok(!taken.text.includes('--new-workflows'), 'it is not offered again');
+  assert.deepEqual(await counts(), { ...before, workflows: before.workflows + 1, webhooks: before.webhooks + 1 });
+  assert.deepEqual([await versions(main), await versions(weekly)], [mainBefore + 1, weeklyBefore + 1], 'the earlier versions are in the history');
+  assert.deepEqual([(await page()).links.workflow, (await page()).links.weekly], [links.workflow, links.weekly]);
+  assert.ok((await page()).links.critical);
+
+  const again = workbench('start');
+  assert.equal(lines(again.text, '+'), 0, again.text);
+  assert.ok(!again.text.includes('--new-workflows'));
 });
 
 test('applications can be left out and taken back', async () => {

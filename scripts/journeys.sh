@@ -18,6 +18,7 @@ Journeys (all of them without a name):
                              nothing is cut or on top of another
   language  reader           the applications follow the start page, and the start page follows each application
   links     user             the links of the example open their pages, also when the sign-in comes in between
+  figures   every level      the start page shows the figures of every application, and each opens its page
   cluster   user             the work of the workflow is one job of the cluster
   quality   reader           a measurement and its questions, and a comparison when there are two
   signout   every level      signing out of any application ends the sign-in in all of them (with one sign-in)

@@ -485,7 +485,7 @@ const journeys = {
       // Just after the start the workflow may still be working.
       for (let i = 0; i < 45 && !(await steps.locator('option[value=approval]').count()); i++) await wait(1000);
       await steps.selectOption('proposals').catch(() => { throw new Failure('The run has no step that writes the proposals'); });
-      await person.see(page.locator('.run-detail').getByText(/\S{3,}/), 'what the step wrote');
+      await person.see(page.locator('.run-detail').getByText(/^(Tekoälymalli|AI model|Model)\b/), 'the model that wrote the proposals');
       // The approval has one item for each text.
       const asked = await (await person.context.request.get(`${s.url('workflows')}/api/v1/approvals?status=&limit=100`)).json();
       const count = asked.items.filter((a) => a.workflow === workflow).at(-1)?.itemCount;
@@ -500,6 +500,38 @@ const journeys = {
       await person.settle();
       await person.see(page.locator('main').getByText(new RegExp(`^(Onnistui|Succeeded) ${count}$`)), `${count} texts done`);
       await person.step(`Distributed AI Framework has them as one job of ${count}`);
+    },
+  },
+
+  figures: {
+    each: LEVELS,
+    async run({ person }) {
+      const { page } = person;
+      await person.start();
+      const links = new Map();
+      const wrong = [];
+      for (const app of s.apps) {
+        const all = await person.see(page.locator(`.card[data-app=${app}] .figures a`), `the figures of ${app}`).then(() => page.locator(`.card[data-app=${app}] .figures a`).evaluateAll((as) => as.map((a) => [a.innerText.replace(/\s+/g, ' '), a.href])));
+        for (const [text, href] of all) {
+          if (!/\d/.test(text)) wrong.push(`"${text}" of ${app} has no number`);
+          links.set(href, { app, text });
+        }
+      }
+      const count = links.size;
+      const urgent = await page.locator('#urgent a').evaluateAll((as) => as.map((a) => a.href));
+      for (const href of urgent) if (!links.has(href) && person.who !== people.administrator) wrong.push(`${href} needs attention, but it is not among the figures`);
+      const quiet = await page.locator('#now-state').isVisible();
+      check(quiet === (urgent.length === 0), 'The page says at the same time that something and nothing needs attention');
+      await person.step(`${count} figures of ${s.apps.length} applications, ${urgent.length} of them need attention`);
+      await together(person, 2, [...links], async (tab, [href, { app, text }]) => {
+        await tab.goto(href);
+        await person.settle(tab);
+        await person.arrived(app, tab);
+        if (await tab.getByRole('alert').filter({ visible: true }).count()) wrong.push(`"${text}" led to ${tab.url()}, which shows an error`);
+        else if (!(await tab.locator('main h1, main h2').filter({ visible: true }).count())) wrong.push(`"${text}" led to ${tab.url()}, which has no title`);
+      });
+      check(!wrong.length, wrong);
+      await person.step('Each of them opens the page that it is about');
     },
   },
 

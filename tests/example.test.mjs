@@ -13,12 +13,12 @@ const RISK = { en: 'Remote access lacks two-step sign-in', fi: 'Etäyhteydestä 
 const workflows = await as('workflows', 'user@example.com');
 const audit = await as('audit', 'auditor@example.com');
 const org = `/api/v1/organizations/${list(await audit.get('/api/v1/me')).organizations[0].id}`;
+const administrator = await admin('audit');
 let run;
 let approval;
 
 /** What the webhook of an event has sent: assessmentCompleted or riskCritical. */
 async function deliveries(event) {
-  const administrator = await admin('audit');
   const [webhook, ...others] = list(await administrator.get(`${org}/webhooks`)).filter((w) => w[event]);
   assert.equal(others.length, 0, 'one webhook for each event');
   return list(await administrator.get(`${org}/webhooks/${webhook.id}/deliveries`));
@@ -155,7 +155,7 @@ test('the first measurement is the baseline that somebody has approved', async (
   const [first] = list(await quality.get('/api/v1/runs')).slice(-1);
   assert.equal(baseline.runId, first.id);
   assert.ok(baseline.comment.length > 20, 'it tells who approved it and why');
-  assert.equal((await quality.get(`/api/v1/datasets/${first.datasetId}/criteria/${first.endpointId}`)).criticalQuestions, true);
+  assert.equal((await quality.get(`/api/v1/datasets/${first.datasetId}/criteria/${first.endpointId}`)).criteria.criticalQuestions, true);
 });
 
 test('the weekly workflow compares the search with the baseline, and asks a person when it has got worse', async () => {
