@@ -508,6 +508,13 @@ const journeys = {
     async run({ person }) {
       const { page } = person;
       await person.start();
+      if (s.shared) {
+        // An application knows the person only after it has been opened once, and until then the card tells so.
+        for (const app of s.apps.slice(1)) await person.see(page.locator(`.card[data-app=${app}] .signed-out`), `how to get the figures of ${app}`);
+        for (const app of s.apps.slice(1)) await person.open(app);
+        await person.step('An application that has not been opened tells how to get its figures');
+        await person.start();
+      }
       const links = new Map();
       const wrong = [];
       for (const app of s.apps) {
