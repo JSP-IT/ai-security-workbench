@@ -61,7 +61,7 @@
 {$WB_HOME} {
 	import common
 	header {
-		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' {$WB_WORKFLOWS} {$WB_CLUSTER} {$WB_QUALITY} {$WB_AUDIT}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 		X-Content-Type-Options nosniff
 		Referrer-Policy no-referrer
 		Cross-Origin-Opener-Policy same-origin
@@ -76,6 +76,13 @@
 	import status auth auth:8080 /realms/workbench/.well-known/openid-configuration
 	handle /workbench.json {
 		root * /srv/page
+		file_server
+	}
+	# The day of the latest backup. Before the first one there is no file.
+	handle /backup.json {
+		root * /srv/page
+		@none not file /backup.json
+		respond @none 204
 		file_server
 	}
 	handle {

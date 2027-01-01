@@ -176,6 +176,7 @@ AI Security Workbench. Komennot:
   admin-password      kertoo työpöydälle ylläpitäjän uuden salasanan, kun se on vaihdettu
   logs [osa]          näyttää lokin
   backup              pysäyttää hetkeksi ja tallentaa kaiken kansioon backups
+  check-backup [k]    kokeilee viimeisintä tai kansiossa k olevaa varmuuskopiota koskematta mihinkään
   restore <kansio>    palauttaa varmuuskopion nykyisten tietojen tilalle
   update              varmuuskopioi, hakee tämän version sovellukset ja käynnistää
   remove              poistaa tiedot ja asetukset; varmuuskopiot jäävät
@@ -205,6 +206,7 @@ AI Security Workbench. Commands:
   admin-password      tells the workbench the new password of the administrator after a change
   logs [part]         shows the log
   backup              stops for a moment and saves everything to the folder backups
+  check-backup [f]    tries the latest backup, or the one in the folder f, without touching anything
   restore <folder>    puts a backup in the place of the present data
   update              makes a backup, gets the applications of this version and starts them
   remove              removes the data and the settings; the backups stay
@@ -351,6 +353,11 @@ helper() { # $1 command inside, the rest are options of docker run
   docker run "${options[@]}" "$@" node:26-alpine sh -c "$command"
 }
 
+# The start page tells the administrator when the latest backup is old.
+note_backup() { # $1 the day
+  helper "printf '{\"on\":\"%s\"}' '$1' >/v/page/backup.json && chmod 644 /v/page/backup.json" </dev/null || true
+}
+
 backup() {
   local folder running
   derive
@@ -364,6 +371,7 @@ backup() {
   if helper "tar -cf - -C /v ." | gzip >"$folder/data.tar.gz" && gzip -t "$folder/data.tar.gz"; then
     cp "$ENV" "$folder/env"
     printf '%s\n' "$(get WB_VERSION)" >"$folder/version"
+    note_backup "$(date +%Y-%m-%d)"
     say "Saved to $folder. It has the passwords and keys too: keep it in a safe place." "Tallennettu kansioon $folder. Siinä ovat myös salasanat ja avaimet: säilytä se turvallisessa paikassa."
   else
     rm -f "$folder/data.tar.gz"
@@ -374,6 +382,56 @@ backup() {
   fi
   # shellcheck disable=SC2086
   if [ -n "$running" ] && [ "${1:-}" != stay ]; then everything up -d --no-recreate --wait $running; fi
+}
+
+# Tries a backup without touching the workbench: the databases are started beside it from the copy and read to the end.
+CHECKING=''
+end_check() {
+  [ -n "$CHECKING" ] || return 0
+  docker rm -f "$CHECKING" >/dev/null 2>&1 || true
+  docker volume rm "$CHECKING" >/dev/null 2>&1 || true
+  CHECKING=''
+}
+check_backup() {
+  local folder=${1:-} part parts image name i bad=''
+  [ -n "$folder" ] || folder=$(find "$D/backups" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -n 1) || true
+  if [ -f "$folder/env" ]; then LANGUAGE_NOW=$(sed -n "s/^WB_LANGUAGE='\(.*\)'/\1/p" "$folder/env"); fi
+  [ -n "$folder" ] || fail "There is no backup yet: ./workbench.sh backup" "Varmuuskopiota ei ole vielä: ./workbench.sh backup"
+  for part in env version data.tar.gz; do
+    [ -s "$folder/$part" ] || fail "The backup $folder has no file $part." "Varmuuskopiosta $folder puuttuu tiedosto $part."
+  done
+  need_docker
+  say "Checking $folder. The workbench keeps running." "Tarkistetaan $folder. Työpöytä pysyy käynnissä."
+  gzip -t "$folder/data.tar.gz" 2>/dev/null || fail "The file data.tar.gz is damaged." "Tiedosto data.tar.gz on vaurioitunut."
+  parts=$(gzip -dc "$folder/data.tar.gz" | tar -tf - | cut -d/ -f2 | sort -u)
+  for part in $SAVED; do
+    grep -qx "$part" <<<"$parts" || fail "The part $part is missing from the backup." "Varmuuskopiosta puuttuu osa $part."
+  done
+
+  CHECKING=workbench-check-$$
+  trap end_check EXIT
+  docker volume create "$CHECKING" >/dev/null
+  gzip -dc "$folder/data.tar.gz" | docker run --rm -i --network none --read-only --memory 256m -v "$CHECKING:/v" node:26-alpine tar -xf - -C /v ./db ./quality
+  image=$(sed -n 's/^ *image: \(postgres:.*\)$/\1/p' "$D/compose.yaml")
+  docker run -d --name "$CHECKING" --network none --memory 384m -v "$CHECKING:/v" -e PGDATA=/v/db/18/docker "$image" >/dev/null
+  i=0
+  until docker exec "$CHECKING" pg_isready -q -U postgres >/dev/null 2>&1; do
+    i=$((i + 1))
+    [ $i -lt 60 ] || fail "The databases of the backup do not start." "Varmuuskopion tietokannat eivät käynnisty."
+    sleep 1
+  done
+  for name in workflows cluster audit auth; do
+    docker exec "$CHECKING" pg_dump -U postgres "$name" >/dev/null 2>&1 || bad="$bad $name"
+  done
+  docker run --rm --network none --read-only --memory 256m -v "$CHECKING:/v" node:26-alpine node --no-warnings -e '
+    const { readdirSync } = require("node:fs"), { DatabaseSync } = require("node:sqlite");
+    for (const file of readdirSync("/v/quality").filter((f) => /\.(db|sqlite)$/.test(f))) {
+      const [row] = new DatabaseSync(`/v/quality/${file}`).prepare("PRAGMA integrity_check").all();
+      if (row.integrity_check !== "ok") process.exit(1);
+    }' >/dev/null 2>&1 || bad="$bad quality"
+  [ -z "$bad" ] || fail "These databases cannot be read to the end:$bad" "Näitä tietokantoja ei voi lukea loppuun:$bad"
+  end_check
+  say "The backup is whole, and its databases can be read to the end. It is of the version $(cat "$folder/version")." "Varmuuskopio on ehjä, ja sen tietokannat voi lukea loppuun. Se on versiosta $(cat "$folder/version")."
 }
 
 restore() {
@@ -394,6 +452,7 @@ restore() {
   derive
   everything create >/dev/null
   gzip -dc "$folder/data.tar.gz" | helper "find /v -mindepth 2 -delete; tar -xf - -C /v"
+  note_backup "$(date -r "$folder/data.tar.gz" +%Y-%m-%d)"
   # They were made only for their volumes.
   everything rm -f setup auth ollama >/dev/null
   start
@@ -428,6 +487,7 @@ case "$command" in
   admin-password) need_env; admin_password ;;
   logs) need_env; derive; everything logs --tail 200 "$@" ;;
   backup) need_env; backup ;;
+  check-backup) check_backup "$@" ;;
   restore) restore "$@" ;;
   update) need_env; update "$@" ;;
   remove) need_env; remove ;;

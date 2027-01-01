@@ -5,6 +5,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The start page shows what needs attention, such as critical risks, approvals, late corrections and failed messages, and a few
+  numbers of each application. The browser asks the applications with the person's own sign-in, so everybody sees only what
+  they may see there. Nothing is copied or stored.
+- An administrator sees there when a key ends soon and when the latest backup is old.
+- `./workbench.sh check-backup` tells whether a backup can be used, without touching the workbench.
+
 ### Fixed
 
 - The README tells the licences right: Distributed AI Framework is under Apache 2.0 and not MIT.

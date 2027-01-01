@@ -104,6 +104,33 @@ copy it to another computer.
 
 `restore` puts a backup in the place of the present data, after a question. It also works on a new computer.
 
+### Trying a backup
+
+```bash
+./workbench.sh check-backup
+./workbench.sh check-backup backups/2026-12-27-180000
+```
+
+This tells whether a backup can be used, without touching the workbench, which keeps running. It unpacks the databases to a
+place of their own, starts them from the copy without a network and reads every one to the end, and then removes the copy.
+Without a folder it takes the latest backup. It needs free space on the disk for the databases. It does not compare the contents with the
+present data, so try a real `restore` on another computer now and then too.
+
+### Making backups by a schedule
+
+The workbench does not make backups by itself. On a server let the system do it, for example with `crontab -e`:
+
+```cron
+30 2 * * 0  cd /srv/ai-security-workbench && ./workbench.sh backup && ./workbench.sh check-backup
+0  3 1 * *  cd /srv/ai-security-workbench && ./workbench.sh start
+```
+
+The second line renews the [keys of the connections](how-it-works.md#the-keys-last-for-a-year) in time. Both need the rights to use
+Docker. Old backups are not removed: decide yourself how many you keep, and copy them to another computer.
+
+An administrator who is signed in to an application sees on the start page when the latest backup is over a week old, when a key
+ends within 30 days, and when messages between the applications have not been delivered.
+
 ## Removing
 
 `./workbench.sh remove` removes the data, the models and the settings after a question. The backups stay in the folder `backups`.

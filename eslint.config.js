@@ -13,6 +13,6 @@ export default [
       'no-restricted-properties': ['error', { property: 'innerHTML', message: 'Texts go in with textContent.' }, { property: 'outerHTML', message: 'Texts go in with textContent.' }],
     },
   },
-  { files: ['site/js/page.js'], languageOptions: { globals: { Preferences: 'readonly', FINNISH: 'readonly' } } },
-  { files: ['site/js/preferences.js', 'site/js/fi.js'], rules: { 'no-unused-vars': 'off' } },
+  { files: ['site/js/page.js'], languageOptions: { globals: { Preferences: 'readonly', FINNISH: 'readonly', Figures: 'readonly' } } },
+  { files: ['site/js/preferences.js', 'site/js/fi.js', 'site/js/figures.js'], rules: { 'no-unused-vars': 'off' } },
 ];
