@@ -58,7 +58,7 @@ These two are installed on a person's own computer. They work without a network:
 
 | Application | Runs on | What it does |
 | --- | --- | --- |
-| [Document&nbsp;Privacy&nbsp;Studio](https://github.com/JSP-IT/document-privacy-studio) | Windows, macOS, Linux | Shows what a Word, Excel, PowerPoint or OpenDocument text file reveals besides its text: names, comments, tracked changes, hidden sheets. |
+| [Document&nbsp;Privacy&nbsp;Studio](https://github.com/JSP-IT/document-privacy-studio) | Windows, macOS, Linux | Shows what a Word, Excel, PowerPoint, OpenDocument text or PDF file reveals besides its text: names, comments, tracked changes, hidden sheets. |
 | [Local&nbsp;Redact&nbsp;Studio](https://github.com/JSP-IT/local-redact-studio) | Windows, Linux | Covers the secrets in screenshots and logs for good, before you share them. |
 
 Beside them run Caddy, PostgreSQL, Ollama and, for the shared sign-in, Keycloak. The workbench runs the published container images of the

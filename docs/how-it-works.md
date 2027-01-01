@@ -118,7 +118,8 @@ Both can save a summary without any values or file names, when you have gone thr
 what was checked, and how many things were found. Add it to Security Audit Toolkit under **Imports**. It supports other evidence, but
 it does not prove that everything was found.
 
-- Document Privacy Studio reads DOCX, XLSX, PPTX and ODT files, and only tells what it finds. It does not read PDF files.
+- Document Privacy Studio reads DOCX, XLSX, PPTX, ODT and PDF files, and only tells what it finds. In a PDF it does not read pictures, such
+  as scanned papers, and it does not notice text that is under a black box.
 - Local Redact Studio covers areas of PNG and JPEG pictures and parts of plain text files, and saves a copy.
 
 Their guides tell what to use for what, and what neither of them does:

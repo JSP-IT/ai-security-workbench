@@ -25,7 +25,7 @@ const FINNISH = {
   'quality.what': 'Mittaa, kuinka hyvin tekoäly löytää oikeat asiakirjat. Mittaukseen käytetään kysymyksiä, joihin tiedät vastauksen.',
   audit: 'Tietoturvakatselmus',
   'audit.what': 'Tietoturvakatselmukset todisteineen, riskeineen ja korjauksineen ensimmäisestä kysymyksestä raporttiin asti.',
-  'privacy.what': 'Näyttää, mitä Word-, Excel-, PowerPoint- tai OpenDocument-tekstitiedosto paljastaa tekstinsä lisäksi, esimerkiksi nimiä, kommentteja ja piilotettuja taulukoita. Se ei muuta mitään.',
+  'privacy.what': 'Näyttää, mitä Word-, Excel-, PowerPoint-, OpenDocument- tai PDF-tiedosto paljastaa tekstinsä lisäksi, esimerkiksi nimiä, kommentteja ja piilotettuja taulukoita. Se ei muuta mitään.',
   'privacy.where': 'Asennetaan omalle tietokoneelle ja toimii ilman verkkoa. Windows, macOS (Applen omat suorittimet) ja Linux.',
   'redact.what': 'Peittää PNG- tai JPEG-kuvan tai tekstitiedoston, kuten lokin, salaisuudet ja tallentaa tuloksen uuteen tiedostoon. Tarkistat tuloksen ennen kuin jaat sen.',
   'redact.where': 'Asennetaan omalle tietokoneelle ja toimii ilman verkkoa. Windows ja Linux.',
