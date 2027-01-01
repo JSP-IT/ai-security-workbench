@@ -88,6 +88,9 @@ Get the new version of this repository with `git pull`, or unpack the new releas
 It makes a backup, gets the applications of the new version and starts them. The versions are in
 [compose.yaml](../compose.yaml) and nowhere else. The [changelog](../CHANGELOG.md) tells what changes.
 
+Your workflows stay as they are. To take the workflows of the new version into use, see
+[how it works](how-it-works.md).
+
 An application changes its database to the form of the new version, so going back means restoring the backup with the old
 version of this repository.
 

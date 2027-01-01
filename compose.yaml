@@ -103,7 +103,7 @@ services:
 
   workflows:
     <<: *app
-    image: ghcr.io/jsp-it/ai-workflow-toolkit:0.2.0
+    image: ghcr.io/jsp-it/ai-workflow-toolkit:0.3.0
     profiles: [workflows]
     environment:
       DATABASE_URL: postgres://workflows:${WB_WORKFLOWS_DB_PASSWORD}@db:5432/workflows
@@ -132,7 +132,7 @@ services:
 
   cluster:
     <<: *app
-    image: ghcr.io/jsp-it/distributed-ai-framework-controller:0.2.0
+    image: ghcr.io/jsp-it/distributed-ai-framework-controller:0.3.0
     profiles: [cluster]
     environment:
       DAF_DATABASE_URL: postgres://cluster:${WB_CLUSTER_DB_PASSWORD}@db:5432/cluster
@@ -159,7 +159,7 @@ services:
   # The first computer of the cluster: this one. It uses the shared model.
   agent:
     <<: *app
-    image: ghcr.io/jsp-it/distributed-ai-framework-agent:0.2.0
+    image: ghcr.io/jsp-it/distributed-ai-framework-agent:0.3.0
     profiles: [cluster]
     hostname: workbench
     environment:
@@ -176,7 +176,7 @@ services:
 
   quality:
     <<: *app
-    image: ghcr.io/jsp-it/rag-quality-studio:0.2.1
+    image: ghcr.io/jsp-it/rag-quality-studio:0.3.0
     profiles: [quality]
     environment:
       SECRET_KEY: ${WB_QUALITY_KEY}
@@ -200,7 +200,7 @@ services:
 
   audit:
     <<: *app
-    image: ghcr.io/jsp-it/security-audit-toolkit:0.2.1
+    image: ghcr.io/jsp-it/security-audit-toolkit:0.3.0
     profiles: [audit]
     environment:
       DB_HOST: db
