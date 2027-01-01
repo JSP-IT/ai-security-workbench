@@ -16,6 +16,9 @@ const EXAMPLE = {
 async function installation(page, settings = {}, down = []) {
   await page.route('**/workbench.json', (route) => route.fulfill({ json: { ...EXAMPLE, ...settings } }));
   await page.route('**/status/*', (route) => route.fulfill({ status: down.some((a) => route.request().url().endsWith(a)) ? 503 : 204 }));
+  await page.route('**/backup.json', (route) => route.fulfill({ status: 204 }));
+  // The figures have tests of their own (figures.spec.js).
+  await page.route('**/api/v1/summary', (route) => route.fulfill({ json: { version: 1, items: [] }, headers: { 'access-control-allow-origin': 'http://workbench.localhost:8540', 'access-control-allow-credentials': 'true' } }));
 }
 const cookie = async (context) => {
   const found = (await context.cookies()).find((c) => c.name === 'workbench_preferences');
@@ -30,6 +33,8 @@ test.beforeEach(async ({ page }) => {
   });
   page.on('pageerror', (e) => page.problems.push(String(e)));
   page.on('request', (r) => {
+    // Only the applications of this workbench are asked, and only for their figures.
+    if (/^http:\/\/(workflows|cluster|quality|audit)\.workbench\.localhost:8540\/api\/v1\/summary$/.test(r.url()) && r.method() === 'GET') return;
     if (new URL(r.url()).origin !== 'http://workbench.localhost:8540') page.problems.push(`a request to ${r.url()}`);
   });
 });

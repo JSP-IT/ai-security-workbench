@@ -110,6 +110,8 @@ services:
       SECRET_KEY: ${WB_WORKFLOWS_KEY}
       SETUP_CODE: ${WB_SETUP_CODE}
       PUBLIC_URL: ${WB_URL_SCHEME:-http}://workflows.${WB_DOMAIN:-workbench.localhost}${WB_URL_PORT-:8540}
+      # The start page shows a few numbers of this application to those who are signed in here.
+      SUMMARY_ORIGIN: ${WB_URL_SCHEME:-http}://${WB_DOMAIN:-workbench.localhost}${WB_URL_PORT-:8540}
       COOKIE_SECURE: ${WB_HTTPS:-false}
       TRUST_PROXY: "true"
       WORKER_CONCURRENCY: 4
@@ -136,6 +138,7 @@ services:
       DAF_DATABASE_URL: postgres://cluster:${WB_CLUSTER_DB_PASSWORD}@db:5432/cluster
       DAF_SECRET_KEY: ${WB_CLUSTER_KEY}
       DAF_PUBLIC_URL: ${WB_URL_SCHEME:-http}://cluster.${WB_DOMAIN:-workbench.localhost}${WB_URL_PORT-:8540}
+      SUMMARY_ORIGIN: ${WB_URL_SCHEME:-http}://${WB_DOMAIN:-workbench.localhost}${WB_URL_PORT-:8540}
       # The names that agents on other computers use for this one go to WB_AGENT_NAMES.
       DAF_GRPC_NAMES: cluster,localhost,127.0.0.1,cluster.${WB_DOMAIN:-workbench.localhost}${WB_AGENT_NAMES:+,${WB_AGENT_NAMES}}
       DAF_TRUST_PROXY: "true"
@@ -179,6 +182,7 @@ services:
       SECRET_KEY: ${WB_QUALITY_KEY}
       SETUP_CODE: ${WB_SETUP_CODE}
       PUBLIC_URL: ${WB_URL_SCHEME:-http}://quality.${WB_DOMAIN:-workbench.localhost}${WB_URL_PORT-:8540}
+      SUMMARY_ORIGIN: ${WB_URL_SCHEME:-http}://${WB_DOMAIN:-workbench.localhost}${WB_URL_PORT-:8540}
       COOKIE_SECURE: ${WB_HTTPS:-false}
       TRUST_PROXY: "true"
       ENDPOINT_ALLOW_LIST: workflows${WB_QUALITY_HOSTS:+,${WB_QUALITY_HOSTS}}
@@ -208,6 +212,7 @@ services:
       SETUP_CODE: ${WB_SETUP_CODE}
       FILE_ENCRYPTION_KEY: ${WB_AUDIT_KEY}
       PUBLIC_URL: ${WB_URL_SCHEME:-http}://audit.${WB_DOMAIN:-workbench.localhost}${WB_URL_PORT-:8540}
+      SUMMARY_ORIGIN: ${WB_URL_SCHEME:-http}://${WB_DOMAIN:-workbench.localhost}${WB_URL_PORT-:8540}
       REQUIRE_HTTPS: ${WB_HTTPS:-false}
       # The networks of Docker. No port of the application is published, so only the proxy and its neighbours are there.
       TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16

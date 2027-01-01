@@ -159,7 +159,11 @@ test('a backup brings back what was there', async () => {
   const saved = workbench('backup');
   assert.equal(saved.code, 0, saved.text);
   const folder = readdirSync(`${root}backups`).find((f) => !before.has(f));
+  const tried = workbench('check-backup', `backups/${folder}`);
+  const today = await (await fetch(`${home}/backup.json`)).json();
   try {
+    assert.equal(tried.code, 0, tried.text);
+    assert.equal(today.on, folder.slice(0, 10));
     const were = await counts();
     await (await admin('quality')).post('/api/v1/datasets', { name: 'Made after the backup' });
     await (await admin('workflows')).post('/api/v1/collections', { name: 'Made after the backup' });

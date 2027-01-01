@@ -97,6 +97,16 @@ network without a way out. Each application has its own database, its own user a
 
 The start page asks Caddy whether the applications answer. It gets nothing from outside.
 
+### The figures of the start page
+
+The page has no server and no database of its own. The browser asks each application for its summary, `GET /api/v1/summary`, with
+the session that the person has there. The answer has numbers and addresses, and for administrators the names and the last days of
+keys, but no titles, no names of people and no secrets. An application lets only the address of the start page read it, and only
+this one path (`SUMMARY_ORIGIN`). Asking changes nothing and does not keep anybody signed in.
+
+So everybody sees only what the application itself would show them, and nothing of an application where they are not signed in.
+Without an application, or with an older version that has no summary, the page works as before and the figures are missing.
+
 The choice of language and appearance is in the cookie `workbench_preferences` of the common domain. The start page makes it, and the
 applications follow it and change it. It has nothing else.
 

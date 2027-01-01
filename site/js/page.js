@@ -12,6 +12,8 @@
     email: 'Email',
     password: 'Password',
     command: 'Show the sign-in with',
+    'now.signed-out': 'Open an application and sign in. Its figures then come here.',
+    'now.partly': 'You are not signed in to every application, so something may be missing here.',
   };
   for (const e of document.querySelectorAll('[data-t]')) ENGLISH[e.dataset.t] ??= e.textContent.trim();
 
@@ -31,13 +33,16 @@
     document.title = text('name');
     document.getElementById('language').value = Preferences.get().language;
     document.getElementById('theme').value = Preferences.get().theme;
+    figures();
   }
+
+  const figures = () => Figures.show({ apps: setup.apps, language: Preferences.get().language, base, name: text, say, example: setup.example });
 
   const base = (app) => `${location.protocol}//${app}.${location.host}`;
   /** With one sign-in for all, the link goes through it, so that nobody sees the sign-in page of an application. */
   const address = (app, path = '/') => base(app) + (setup.signIn === 'shared' ? `/auth/oidc/login?next=${encodeURIComponent(path)}` : path);
 
-  async function check(app) {
+  async function check(app, now) {
     const card = document.querySelector(`[data-app="${app}"]`);
     let state = 'out';
     if (setup.apps.includes(app)) {
@@ -50,6 +55,9 @@
     const open = card.querySelector('[data-open]');
     // An application that is down can still be tried. One that is not here has nothing to open.
     open.hidden = state === 'out';
+    if (state === 'up') await Figures.ask(app, base(app), now);
+    else Figures.forget(app);
+    figures();
   }
 
   function field(name, value) {
@@ -99,14 +107,16 @@
 
   document.getElementById('language').addEventListener('change', (e) => { Preferences.set({ language: e.target.value }); texts(); });
   document.getElementById('theme').addEventListener('change', (e) => { Preferences.set({ theme: e.target.value }); texts(); });
-  const again = () => {
+  /** `now`: a person came back, maybe after signing in, so the figures are asked at once. */
+  const again = (now) => {
     if (document.visibilityState !== 'visible') return;
     if (Preferences.refresh()) texts();
-    APPS.forEach(check);
+    if (now) Figures.askBackup().then(figures);
+    for (const app of APPS) check(app, now);
   };
-  window.addEventListener('focus', again);
-  document.addEventListener('visibilitychange', again);
-  setInterval(again, 30_000);
+  window.addEventListener('focus', () => again(true));
+  document.addEventListener('visibilitychange', () => again(true));
+  setInterval(() => again(false), 30_000);
 
   texts();
   fetch('/workbench.json', { cache: 'no-store' })
@@ -115,6 +125,6 @@
     .then((found) => {
       if (found) setup = found;
       show();
-      APPS.forEach(check);
+      again(true);
     });
 })();

@@ -32,6 +32,13 @@
       <p data-t="intro">Four of them run here and know each other. Two run on your own computer, before a file goes anywhere. Each one also works alone.</p>
     </section>
 
+    <section id="now" aria-labelledby="now-title" hidden>
+      <h2 id="now-title" data-t="now">Needs attention</h2>
+      <ul class="urgent" id="urgent" hidden></ul>
+      <p class="now-state" id="now-state" data-t="now.quiet" role="status">Nothing needs attention right now.</p>
+      <p class="now-state" id="now-keys" data-t="now.keys" hidden>The workbench renews the keys that it has made itself with the command ./workbench.sh start. Others are made again in the application.</p>
+    </section>
+
     <section id="apps" aria-labelledby="apps-title" tabindex="-1">
       <h2 id="apps-title" class="hidden" data-t="apps">Applications</h2>
       <ul class="cards">
@@ -40,6 +47,8 @@
           <h3 data-t="workflows">AI Workflow Toolkit</h3>
           <p data-t="workflows.what">Workflows where AI does the first draft and a person decides. Every step can be looked at afterwards.</p>
           <p class="state" data-state="checking" data-t="checking" role="status">Checking</p>
+          <ul class="figures" hidden></ul>
+          <p class="signed-out" data-t="signed-out" hidden>Open it and sign in to see its figures here.</p>
           <p class="go"><a class="button" data-open="workflows"><span data-t="open">Open</span><span class="hidden" data-t="workflows"> AI Workflow Toolkit</span></a> <a href="https://github.com/JSP-IT/ai-workflow-toolkit"><span data-t="about">Guide</span><span class="hidden" data-t="workflows"> AI Workflow Toolkit</span></a></p>
         </li>
         <li class="card" data-app="cluster">
@@ -47,6 +56,8 @@
           <h3 data-t="cluster">Distributed AI Framework</h3>
           <p data-t="cluster.what">Your own computers share the work of a language model. Each owner decides what theirs may do.</p>
           <p class="state" data-state="checking" data-t="checking" role="status">Checking</p>
+          <ul class="figures" hidden></ul>
+          <p class="signed-out" data-t="signed-out" hidden>Open it and sign in to see its figures here.</p>
           <p class="go"><a class="button" data-open="cluster"><span data-t="open">Open</span><span class="hidden" data-t="cluster"> Distributed AI Framework</span></a> <a href="https://github.com/JSP-IT/distributed-ai-framework"><span data-t="about">Guide</span><span class="hidden" data-t="cluster"> Distributed AI Framework</span></a></p>
         </li>
         <li class="card" data-app="quality">
@@ -54,6 +65,8 @@
           <h3 data-t="quality">RAG Quality Studio</h3>
           <p data-t="quality.what">Measures how well an AI finds the right documents, with questions whose answers you know.</p>
           <p class="state" data-state="checking" data-t="checking" role="status">Checking</p>
+          <ul class="figures" hidden></ul>
+          <p class="signed-out" data-t="signed-out" hidden>Open it and sign in to see its figures here.</p>
           <p class="go"><a class="button" data-open="quality"><span data-t="open">Open</span><span class="hidden" data-t="quality"> RAG Quality Studio</span></a> <a href="https://github.com/JSP-IT/rag-quality-studio"><span data-t="about">Guide</span><span class="hidden" data-t="quality"> RAG Quality Studio</span></a></p>
         </li>
         <li class="card" data-app="audit">
@@ -61,6 +74,8 @@
           <h3 data-t="audit">Security Audit Toolkit</h3>
           <p data-t="audit.what">Security assessments with evidence, risks and corrections, from the first question to the report.</p>
           <p class="state" data-state="checking" data-t="checking" role="status">Checking</p>
+          <ul class="figures" hidden></ul>
+          <p class="signed-out" data-t="signed-out" hidden>Open it and sign in to see its figures here.</p>
           <p class="go"><a class="button" data-open="audit"><span data-t="open">Open</span><span class="hidden" data-t="audit"> Security Audit Toolkit</span></a> <a href="https://github.com/JSP-IT/security-audit-toolkit"><span data-t="about">Guide</span><span class="hidden" data-t="audit"> Security Audit Toolkit</span></a></p>
         </li>
         <li class="card" data-app="privacy">
@@ -176,6 +191,7 @@
     <p data-t="footer">This page gets nothing from outside this workbench and does not collect anything about you.</p>
   </div></footer>
   <script src="js/fi.js"></script>
+  <script src="js/figures.js"></script>
   <script src="js/page.js"></script>
 </body>
 </html>
