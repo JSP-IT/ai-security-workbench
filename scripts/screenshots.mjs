@@ -63,20 +63,36 @@ const around = (element, room) => element.evaluate((node, r) => {
 
 const user = await person('operator');
 const links = await user.page.locator('a[data-go]').evaluateAll((all) => Object.fromEntries(all.map((a) => [a.dataset.go, a.href])));
+// The start page shows the figures of the applications where the person is signed in.
+for (const app of ['workflows', 'cluster', 'quality', 'audit']) await user.signIn(app);
+// A real language model on a computer without a graphics card takes minutes for the proposals of the example.
+for (const end = Date.now() + 15 * 60_000; ;) {
+  await user.go(links.approvals);
+  if (await user.page.locator('main a[href^="/approvals/"]').count()) break;
+  if (Date.now() > end) throw new Error('No approval is waiting: has the workflow of the example run?');
+  await user.page.waitForTimeout(5000);
+}
+await user.go(s.url(''));
+await user.page.locator('.card[data-app=audit] .figures a').first().waitFor();
 // Without the part that shows the sign-ins of the example.
-await user.page.setViewportSize({ width: 1440, height: 1100 });
+await user.page.setViewportSize({ width: 1440, height: 1500 });
 const next = await user.page.locator('#together-title').boundingBox();
 await user.picture('start-page', { clip: { x: 0, y: 0, width: 1440, height: Math.round(next.y) - 24 } });
 await user.picture('connections', { clip: await around(user.page.locator('section[aria-labelledby=together-title]'), 32), fullPage: true });
 await user.page.setViewportSize({ width: 1440, height: 900 });
 
-await user.signIn('workflows');
 await user.go(links.approvals);
 await user.page.locator('main a[href^="/approvals/"]').first().click();
+// The first proposal as a whole: what the assessment says, what the model proposes and how a person decides.
+await user.page.setViewportSize({ width: 1440, height: 1700 });
 await user.settle();
-await user.picture('approval');
+const proposal = await user.page.locator('.approval-item').first().boundingBox();
+await user.picture('approval', { clip: { x: 0, y: 0, width: 1440, height: Math.min(1700, Math.round(proposal.y + proposal.height) + 24) } });
+await user.page.setViewportSize({ width: 1440, height: 900 });
 const run = await user.page.locator('main a[href^="/runs/"]').first().getAttribute('href');
-await button(user.page, /^(Hyväksy|Approve)$/).click();
+// A person decides on each proposal by itself.
+for (const item of await user.page.locator('.approval-item').all()) await item.getByRole('button', { name: /^(Hyväksy|Approve)$/ }).click();
+await button(user.page, /^(Tallenna päätökset|Save the decisions)$/).click();
 await user.settle();
 await user.go(s.url('workflows') + run);
 await user.page.locator('main').getByText(/^(Käynnissä|Running)$/).first().waitFor({ state: 'detached', timeout: 60000 });
@@ -98,9 +114,11 @@ for (let left = node.x - drawing.x - drawing.width * 0.55; left > 1; left -= 400
 await user.settle();
 await user.picture('workflow-run');
 
-await user.signIn('quality');
+// High enough for the results below the baseline and the criteria.
+await user.page.setViewportSize({ width: 1440, height: 1400 });
 await user.go(links.quality);
 await user.picture('search-quality');
+await user.page.setViewportSize({ width: 1440, height: 900 });
 
 const auditor = await person('auditor');
 await auditor.signIn('audit');

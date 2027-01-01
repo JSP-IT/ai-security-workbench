@@ -59,8 +59,8 @@ export function knowledge(l) {
 export function dataset(l) {
   const t = both(l);
   const d = DOCUMENTS[l];
-  const question = (ref, text, sources, referenceAnswer) => ({
-    ref, text, kind: sources.length > 0 ? 'answerable' : 'abstain', expectedSources: sources.map(([name, grade]) => ({ id: `${name}#1`, grade })), referenceAnswer, tags: [], notes: '',
+  const question = (ref, text, sources, referenceAnswer, critical = false) => ({
+    ref, text, kind: sources.length > 0 ? 'answerable' : 'abstain', expectedSources: sources.map(([name, grade]) => ({ id: `${name}#1`, grade })), referenceAnswer, tags: [], notes: '', critical,
   });
   return {
     format: 'rag-quality-studio-dataset',
@@ -71,7 +71,7 @@ export function dataset(l) {
       language: l,
     },
     questions: [
-      question('q1', t('Does remote access need two-step sign-in?', 'Tarvitaanko etäyhteyteen kaksivaiheinen kirjautuminen?'), [[d.remote, 3], [d.signIn, 2]], t('Yes. A VPN connection without the second step is not allowed.', 'Kyllä. VPN-yhteyttä ilman toista vaihetta ei sallita.')),
+      question('q1', t('Does remote access need two-step sign-in?', 'Tarvitaanko etäyhteyteen kaksivaiheinen kirjautuminen?'), [[d.remote, 3], [d.signIn, 2]], t('Yes. A VPN connection without the second step is not allowed.', 'Kyllä. VPN-yhteyttä ilman toista vaihetta ei sallita.'), true),
       question('q2', t('How long must a password be?', 'Kuinka pitkä salasanan pitää olla?'), [[d.signIn, 3]], t('At least 14 characters.', 'Vähintään 14 merkkiä.')),
       question('q3', t('How often is restoring a backup tried?', 'Kuinka usein varmuuskopion palautusta kokeillaan?'), [[d.backups, 3]], t('Twice a year, in March and in September.', 'Kahdesti vuodessa, maalis- ja syyskuussa.')),
       question('q4', t('What is done with a computer that no longer gets updates?', 'Mitä tehdään tietokoneelle, johon ei enää tule päivityksiä?'), [[d.updates, 3]], t('It is taken out of the network within 30 days.', 'Se poistetaan verkosta 30 päivän kuluessa.')),
@@ -90,5 +90,8 @@ export const names = (l) => {
     trigger: t('An assessment is completed', 'Katselmus valmistuu'),
     endpoint: t('Security guidelines in AI Workflow Toolkit', 'Tietoturvaohjeet Tekoälytyönkuluissa'),
     run: t('First measurement', 'Ensimmäinen mittaus'),
+    baseline: t('Approved by the setup of the example, so that the next measurements have something to be compared with.', 'Esimerkin asennus hyväksyi tämän, jotta seuraavilla mittauksilla on vertailukohta.'),
+    criticalTrigger: t('A risk becomes critical', 'Riskistä tulee kriittinen'),
+    webhooks: { completed: t('Completed assessments to the workflows', 'Valmiit katselmukset työnkuluille'), critical: t('Critical risks to the workflows', 'Kriittiset riskit työnkuluille') },
   };
 };

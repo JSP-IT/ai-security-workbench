@@ -2,7 +2,7 @@
 // does only what has not been done, and goes on without an application that is left out or down.
 import { chownSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { assessment, dataset, knowledge, names } from '/example/texts.mjs';
-import { workflow } from '/example/workflow.mjs';
+import { FORM, workflow } from '/example/workflow.mjs';
 import { until } from './http.mjs';
 import { EXAMPLE_PEOPLE, LEVELS, settings } from './names.mjs';
 import { Refused, signIn, visitor } from './sign-in.mjs';
@@ -12,6 +12,8 @@ const l = s.language;
 const t = (en, fi) => (l === 'fi' ? fi : en);
 const secrets = { setupCode: process.env.WB_SETUP_CODE };
 const DAY = 86_400_000;
+/** What the example asks from the search: no errors, hardly fewer right sources than in the baseline, and no failure in a critical question. */
+const CRITERIA = { k: 3, hitRate: { min: null, maxDecreasePoints: 10 }, errorRate: { max: 0, maxIncreasePoints: null }, criticalQuestions: true };
 const NAME = {
   workflows: t('AI Workflow Toolkit', 'Tekoälytyönkulut'),
   cluster: t('Distributed AI Framework', 'Hajautettu tekoäly'),
@@ -39,6 +41,11 @@ const soon = (date) => !date || new Date(date).getTime() - Date.now() < 183 * DA
 const inDays = (days) => new Date(Date.now() + days * DAY).toISOString();
 /** Names of keys tell when they were made, and two are never the same. */
 const stamp = () => `${new Date().toISOString().slice(0, 16).replace('T', ' ')} ${Math.random().toString(36).slice(2, 6)}`;
+
+/** An installation from the time of an earlier workflow. It keeps what it has, until somebody asks for the new ones. */
+const earlier = Boolean(state.workflowId) && (state.workflowForm ?? 1) < FORM;
+const asked = process.env.WB_NEW_WORKFLOWS === 'true';
+const renew = earlier && asked;
 
 const say = (text) => console.log(`  ${text}`);
 let problems = 0;
@@ -78,6 +85,8 @@ async function open(app) {
   }
 }
 
+const list = (answer) => answer.items ?? answer;
+
 /** One thing to do. What has been done is left as it is, without signing in. When something does not succeed, the reason is
  *  told and the others go on.
  *  @returns whether it is in its place */
@@ -106,7 +115,7 @@ async function part(name, apps, todo, work) {
 // ---- The start page
 
 const page = () => {
-  const { organizationId, assessmentId, workflowId, runId, weeklyId } = state;
+  const { organizationId, assessmentId, workflowId, criticalId, runId, weeklyId } = state;
   const at = (app, path) => (s.apps.includes(app) && path ? path : undefined);
   const value = {
     language: l,
@@ -120,6 +129,7 @@ const page = () => {
       imports: at('audit', organizationId && `/o/${organizationId}/imports`),
       workflow: at('workflows', workflowId && `/workflows/${workflowId}`),
       approvals: at('workflows', '/approvals'),
+      critical: at('workflows', criticalId && `/workflows/${criticalId}`),
       jobs: at('cluster', '/jobs'),
       quality: at('quality', runId && `/#/runs/${runId}`),
       weekly: at('workflows', weeklyId && `/workflows/${weeklyId}`),
@@ -258,35 +268,75 @@ const collection = ai && (await part(text.name, ['workflows'], !state.collection
   }
 }));
 
-const ready = collection && audit && (await part(t(`The workflow ${names(l).workflow}`, `Työnkulku ${names(l).workflow}`), ['workflows', 'audit'], !state.workflowId || !state.published || !state.triggerId, async () => {
+/** Gives a workflow its next version. The earlier ones stay in its history, where anybody who may edit can take one back. */
+async function nextVersion(id, definition) {
   const w = api.workflows;
+  const { revision } = await w.get(`/api/v1/workflows/${id}`);
+  await w.put(`/api/v1/workflows/${id}/draft`, { revision, definition });
+  await w.post(`/api/v1/workflows/${id}/publish`);
+}
+/** A workflow from a template of the application, with the choices that the template leaves open. */
+async function fromTemplate(key, options, choices) {
+  const made = await api.workflows.post(`/api/v1/templates/${key}/use`, { language: l, ...options });
+  const { draft } = await api.workflows.get(`/api/v1/workflows/${made.id}`);
+  for (const node of draft.nodes) Object.assign(node.config, choices[node.type]);
+  return { id: made.id, definition: draft };
+}
+const signedTrigger = (id, name) => api.workflows.post(`/api/v1/workflows/${id}/triggers`, { kind: 'webhook', name, config: { auth: 'signature', input: { event: '{{ body }}' } } });
+
+const ready = collection && audit && (await part(t(`The workflow ${names(l).workflow}`, `Työnkulku ${names(l).workflow}`), ['workflows', 'audit'], !state.workflowId || !state.published || !state.triggerId || renew, async () => {
+  const w = api.workflows;
+  const file = workflow(l, { audit: { id: state.auditConnection, name: NAME.audit }, collection: { id: state.collectionId, name: text.name } });
   if (!state.workflowId) {
-    const { workflow: made, missing } = await w.post('/api/v1/workflows/import', workflow(l, {
-      audit: { id: state.auditConnection, name: NAME.audit },
-      collection: { id: state.collectionId, name: text.name },
-    }));
+    const { workflow: made, missing } = await w.post('/api/v1/workflows/import', file);
     if (missing.length > 0) throw new Error(t('the workflow does not find its connections', 'työnkulku ei löydä yhteyksiään'));
-    remember({ workflowId: made.id });
+    remember({ workflowId: made.id, workflowForm: FORM });
+  } else if (renew) {
+    await nextVersion(state.workflowId, file.definition);
+    // The weekly one follows below, also on the next start when this one is interrupted.
+    remember({ workflowForm: FORM, published: true, weeklyPublished: false });
   }
   if (!state.published) {
     await w.post(`/api/v1/workflows/${state.workflowId}/publish`);
     remember({ published: true });
   }
-  if (!state.triggerId) {
-    const trigger = await w.post(`/api/v1/workflows/${state.workflowId}/triggers`, { kind: 'webhook', name: names(l).trigger, config: { auth: 'signature', input: { event: '{{ body }}' } } });
-    remember({ triggerId: trigger.id });
-  }
+  if (!state.triggerId) remember({ triggerId: (await signedTrigger(state.workflowId, names(l).trigger)).id });
 }));
 
+/** Lets the audit application tell a trigger of the workflows about one event. An organisation can have several webhooks. */
+async function webhook(triggerId, name, events) {
+  const url = `http://workflows:8530/hooks/${triggerId}`;
+  const old = list(await api.audit.get(`${org}/webhooks`)).find((x) => x.url === url);
+  const { secret } = await api.workflows.patch(`/api/v1/triggers/${triggerId}`, { newSecret: true });
+  if (old) await api.audit.post(`${org}/webhooks/${old.id}/secret`, { secret });
+  else await api.audit.post(`${org}/webhooks`, { name, url, enabled: true, assessmentCompleted: false, riskCritical: false, includeReport: false, ...events, secret });
+}
 const told = ready && (await part(t('The audit application tells the workflows when an assessment is completed', 'Katselmussovellus kertoo työnkuluille, kun katselmus valmistuu'), ['workflows', 'audit'], !state.webhook, async () => {
-  const url = `http://workflows:8530/hooks/${state.triggerId}`;
-  const old = await api.audit.get(`${org}/webhook`).catch((err) => (err.status === 404 ? null : Promise.reject(err)));
-  if (old?.url && old.url !== url) throw new Error(t('the organisation already has another webhook, which was left as it is', 'organisaatiolla on jo toinen webhook, joka jätettiin ennalleen'));
-  const { secret } = await api.workflows.patch(`/api/v1/triggers/${state.triggerId}`, { newSecret: true });
-  await api.audit.put(`${org}/webhook`, { url, enabled: true, assessmentCompleted: true, riskCritical: false, includeReport: true, secret });
-  if (old?.url) await api.audit.post(`${org}/webhook/secret`, { secret });
+  await webhook(state.triggerId, names(l).webhooks.completed, { assessmentCompleted: true, includeReport: true });
   remember({ webhook: true });
 }));
+
+if (ready && (!earlier || asked)) {
+  const critical = await part(t('The workflow for a critical risk', 'Työnkulku kriittiselle riskille'), ['workflows'], !state.criticalPublished || !state.criticalTrigger, async () => {
+    const choices = { 'ai.rag': { collectionId: state.collectionId }, 'findings.send': { connectionId: state.auditConnection } };
+    if (!state.criticalPublished) {
+      const made = state.criticalId ? null : await fromTemplate('critical-risk', {}, choices);
+      if (made) remember({ criticalId: made.id });
+      const definition = made?.definition ?? (await api.workflows.get(`/api/v1/workflows/${state.criticalId}`)).draft;
+      for (const node of definition.nodes) Object.assign(node.config, choices[node.type]);
+      await nextVersion(state.criticalId, definition);
+      remember({ criticalPublished: true });
+    }
+    if (!state.criticalTrigger) remember({ criticalTrigger: (await signedTrigger(state.criticalId, names(l).criticalTrigger)).id });
+  });
+  if (critical) {
+    await part(t('The audit application tells the workflows when a risk becomes critical', 'Katselmussovellus kertoo työnkuluille, kun riskistä tulee kriittinen'), ['workflows', 'audit'], !state.criticalWebhook, async () => {
+      // Only the risk goes, without a report.
+      await webhook(state.criticalTrigger, names(l).webhooks.critical, { riskCritical: true });
+      remember({ criticalWebhook: true });
+    });
+  }
+}
 
 // ---- The search of the workflows is measured by the quality application
 
@@ -401,26 +451,40 @@ if (s.example) {
       remember({ runId: run.id });
     });
   }
+  if (measured && state.runId && (!earlier || asked)) {
+    await part(t('The first measurement is the approved baseline', 'Ensimmäinen mittaus on hyväksytty perustaso'), ['quality'], !state.baseline, async () => {
+      const q = api.quality;
+      const pair = `datasetId=${state.datasetId}&endpointId=${state.endpointId}`;
+      // What a person has approved already is not changed.
+      if (list(await q.get(`/api/v1/baselines?${pair}`)).length === 0) {
+        await until(t('the measurement is not ready', 'mittaus ei ole valmis'), 300, async () => (await q.get(`/api/v1/runs/${state.runId}`)).status === 'completed');
+        await q.put(`/api/v1/datasets/${state.datasetId}/criteria/${state.endpointId}`, CRITERIA);
+        await q.post('/api/v1/baselines', { runId: state.runId, comment: names(l).baseline });
+      }
+      remember({ baseline: true });
+    });
+  }
   if (measures && measured && audit && state.datasetId) {
     await part(t('The workflow that measures the search every week', 'Työnkulku, joka mittaa haun laadun joka viikko'), ['workflows', 'quality', 'audit'], !state.weeklyPublished, async () => {
       const w = api.workflows;
-      if (!state.weeklyId) {
-        const made = await w.post('/api/v1/templates/search-quality/use', { language: l, timeZone: process.env.WB_TIME_ZONE || 'Europe/Helsinki' });
-        remember({ weeklyId: made.id });
-      }
-      const path = `/api/v1/workflows/${state.weeklyId}`;
-      const { draft, revision } = await w.get(path);
-      const settings = {
+      const made = await fromTemplate('search-quality', { timeZone: process.env.WB_TIME_ZONE || 'Europe/Helsinki' }, {
         'quality.measure': { connectionId: state.qualityConnection, datasetId: state.datasetId, endpointId: state.endpointId },
         'findings.send': { connectionId: state.auditConnection },
-      };
-      for (const node of draft.nodes) Object.assign(node.config, settings[node.type]);
-      await w.put(`${path}/draft`, { revision, definition: draft });
-      await w.post(`${path}/publish`);
+      });
+      if (state.weeklyId) {
+        // Only the definition is needed: the workflow that is there keeps its schedule and its history.
+        await w.patch(`/api/v1/workflows/${made.id}`, { archived: true });
+        await w.call('DELETE', `/api/v1/workflows/${made.id}`);
+      } else remember({ weeklyId: made.id });
+      await nextVersion(state.weeklyId, made.definition);
       remember({ weeklyPublished: true });
     });
   }
 }
 page();
 if (changes === 0) say(t('Everything has already been connected.', 'Kaikki on jo yhdistetty.'));
+if (earlier && !asked) {
+  say(t('There are newer workflows: a decision about each proposal, and a workflow for critical risks. Yours go on as they are.', 'Uusia työnkulkuja on saatavilla: päätös jokaisesta ehdotuksesta erikseen ja työnkulku kriittisille riskeille. Nykyiset toimivat ennallaan.'));
+  say(t('  Take them into use with ./workbench.sh start --new-workflows. What you have changed stays in the version history of the workflow.', '  Ota ne käyttöön komennolla ./workbench.sh start --new-workflows. Omat muutoksesi jäävät työnkulun versiohistoriaan.'));
+}
 process.exitCode = problems > 0 ? 1 : 0;

@@ -5,13 +5,26 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2027-01-01
+
 ### Added
 
 - The start page shows what needs attention, such as critical risks, approvals, late corrections and failed messages, and a few
   numbers of each application. The browser asks the applications with the person's own sign-in, so everybody sees only what
   they may see there. Nothing is copied or stored.
 - An administrator sees there when a key ends soon and when the latest backup is old.
+- A workflow for critical risks: it proposes actions from the guideline, a person decides on each, and the approved ones come back as
+  one finding. The risk itself does not change.
+- `./workbench.sh start --new-workflows` takes the new workflows into use in an installation from an earlier version. Without
+  it, nothing that you have is changed.
 - `./workbench.sh check-backup` tells whether a backup can be used, without touching the workbench.
+
+### Changed
+
+- A person approves or rejects each proposal of an assessment by itself. The code and the severity always stay with the gap
+  that the proposal was made for.
+- The weekly workflow compares the search with a measurement that has been approved as the baseline, and not with the previous one.
+- AI Workflow Toolkit 0.3.0, Distributed AI Framework 0.3.0, RAG Quality Studio 0.3.0 and Security Audit Toolkit 0.3.0.
 
 ### Fixed
 

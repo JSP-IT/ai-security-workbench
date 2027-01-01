@@ -18,6 +18,7 @@ Journeys (all of them without a name):
                              nothing is cut or on top of another
   language  reader           the applications follow the start page, and the start page follows each application
   links     user             the links of the example open their pages, also when the sign-in comes in between
+  figures   every level      the start page shows the figures of every application, and each opens its page
   cluster   user             the work of the workflow is one job of the cluster
   quality   reader           a measurement and its questions, and a comparison when there are two
   signout   every level      signing out of any application ends the sign-in in all of them (with one sign-in)
@@ -25,6 +26,8 @@ Journeys (all of them without a name):
 With --write also:
   example   auditor, user    a new assessment starts the workflow, the user corrects a proposal and approves,
                              and the auditor makes it a risk
+  critical  auditor, user    a critical risk starts its workflow, the user approves one action and rejects the rest,
+                             and the risk itself stays as it was
   weekly    user             the weekly measurement is started by hand, and its result opens in the quality
                              application
   evidence  auditor          a redacted log and an inspection report are added to an assessment and downloaded

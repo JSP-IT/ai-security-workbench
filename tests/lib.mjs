@@ -19,5 +19,13 @@ export async function as(app, email, password = env.WB_EXAMPLE_PASSWORD) {
   await client.post(PATHS[app], { email, password });
   return client;
 }
-export const admin = (app) => as(app, env.WB_ADMIN_EMAIL, env.WB_ADMIN_PASSWORD);
+
+const ASKS = { workflows: '/api/v1/collections', cluster: '/api/v1/nodes', quality: '/api/v1/datasets', audit: '/api/v1/me' };
+const signedIn = {};
+/** The administrator. One sign-in is used as long as it is valid: the applications limit how often somebody may sign in. */
+export async function admin(app) {
+  const still = signedIn[app] && (await signedIn[app].get(ASKS[app]).then(() => true, () => false));
+  if (!still) signedIn[app] = await as(app, env.WB_ADMIN_EMAIL, env.WB_ADMIN_PASSWORD);
+  return signedIn[app];
+}
 export const list = (answer) => answer.items ?? answer;

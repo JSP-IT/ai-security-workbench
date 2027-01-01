@@ -80,6 +80,8 @@
       if (path) link.href = address(link.dataset.appLink, path);
       else link.removeAttribute('href');
       link.closest('li').classList.toggle('missing', !path);
+      // An installation from an earlier version may not have this workflow.
+      if ('only' in link.closest('li').dataset) link.closest('li').hidden = !path;
     }
     const way = document.getElementById('sign-in-way');
     say(way, setup.signIn === 'separate' ? 'signin.separate' : 'signin.shared');

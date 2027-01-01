@@ -195,6 +195,7 @@ Valinnat milloin tahansa:
   --model NIMI        tekoälymalli Ollamasta (oletus gemma3:4b)
   --ollama OSOITE     tietokoneella jo oleva Ollama, esimerkiksi http://host.docker.internal:11434
   --mock              ilman oikeaa mallia: vastaukset ovat aina samaa kokeilutekstiä
+  --new-workflows     vaihtaa aiemman version työnkulut uuteen muotoon; vanha jää niiden historiaan
 E
   else
     cat <<'E'
@@ -225,12 +226,13 @@ Options at any time:
   --model NAME        the AI model from Ollama (default gemma3:4b)
   --ollama ADDRESS    an Ollama that you already have, for example http://host.docker.internal:11434
   --mock              without a real model: the answers are always the same trial text
+  --new-workflows     gives the workflows of an earlier version their new form; the old one stays in their history
 E
   fi
 }
 
 start() {
-  local first=0 option value a services='' trouble=0 memory
+  local first=0 option value a services='' trouble=0 memory new=()
   if [ ! -f "$ENV" ] || [ "$(get WB_STARTED)" != true ]; then first=1; fi
   [ -f "$ENV" ] || new_env
   LANGUAGE_NOW=$(get WB_LANGUAGE)
@@ -245,6 +247,7 @@ start() {
     case "$option" in
       --no-example) put WB_EXAMPLE false; continue ;;
       --mock) put WB_MODEL_SOURCE mock; continue ;;
+      --new-workflows) new=(-e WB_NEW_WORKFLOWS=true); continue ;;
     esac
     [ $# -gt 0 ] || fail "$option needs a value." "Valinta $option tarvitsee arvon."
     value=$1
@@ -303,7 +306,7 @@ start() {
   put WB_STARTED true
   put WB_VERSION "$VERSION"
   say "Connecting them." "Yhdistetään ne toisiinsa."
-  dc run --rm -T setup || trouble=1
+  dc run --rm -T ${new[@]+"${new[@]}"} setup || trouble=1
 
   say "The workbench is at $HOME_URL" "Työpöytä on osoitteessa $HOME_URL"
   say "The sign-ins: ./workbench.sh sign-in" "Tunnukset: ./workbench.sh sign-in"

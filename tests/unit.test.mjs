@@ -80,6 +80,19 @@ test('the example is the same in both languages, and nothing in it is missing', 
     for (const q of x.d.questions) for (const source of q.expectedSources) assert.ok(ids.includes(source.id), source.id);
     const nodes = new Set(x.w.definition.nodes.map((n) => n.id));
     for (const e of x.w.definition.edges) assert.ok(nodes.has(e.source) && nodes.has(e.target));
+    assert.ok(x.d.questions.some((q) => q.critical) && !x.d.questions.every((q) => q.critical));
+  }
+});
+
+test('a proposal keeps the gap that it was made for: a person can correct only its title and its text', () => {
+  const nodes = ['en', 'fi'].map((l) => Object.fromEntries(workflow(l, { audit: { id: 'a', name: 'A' }, collection: { id: 'c', name: 'C' } }).definition.nodes.map((n) => [n.id, n.config])));
+  for (const { approval, send } of nodes) {
+    assert.deepEqual(approval.itemFields.filter((f) => f.editable).map((f) => f.name), ['title', 'detail']);
+    for (const { name } of approval.itemFields) assert.match(approval.items, new RegExp(`\\b${name}: `), name);
+    assert.match(send.findings, /^map\(steps\.approval\.approvedItems, /);
+    assert.match(send.findings, /severity: it\.severity, code: it\.code/);
+    // Headings in a text that a person edits would be a loose way to tell which proposal belongs to which gap.
+    assert.ok(!JSON.stringify([approval, send]).includes('##'));
   }
 });
 
