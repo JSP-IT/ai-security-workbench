@@ -63,20 +63,25 @@ const around = (element, room) => element.evaluate((node, r) => {
 
 const user = await person('operator');
 const links = await user.page.locator('a[data-go]').evaluateAll((all) => Object.fromEntries(all.map((a) => [a.dataset.go, a.href])));
+// The start page shows the figures of the applications where the person is signed in.
+for (const app of ['workflows', 'cluster', 'quality', 'audit']) await user.signIn(app);
+await user.go(s.url(''));
+await user.page.locator('.card[data-app=audit] .figures a').first().waitFor();
 // Without the part that shows the sign-ins of the example.
-await user.page.setViewportSize({ width: 1440, height: 1100 });
+await user.page.setViewportSize({ width: 1440, height: 1500 });
 const next = await user.page.locator('#together-title').boundingBox();
 await user.picture('start-page', { clip: { x: 0, y: 0, width: 1440, height: Math.round(next.y) - 24 } });
 await user.picture('connections', { clip: await around(user.page.locator('section[aria-labelledby=together-title]'), 32), fullPage: true });
 await user.page.setViewportSize({ width: 1440, height: 900 });
 
-await user.signIn('workflows');
 await user.go(links.approvals);
 await user.page.locator('main a[href^="/approvals/"]').first().click();
 await user.settle();
 await user.picture('approval');
 const run = await user.page.locator('main a[href^="/runs/"]').first().getAttribute('href');
-await button(user.page, /^(Hyväksy|Approve)$/).click();
+// A person decides on each proposal by itself.
+for (const item of await user.page.locator('.approval-item').all()) await item.getByRole('button', { name: /^(Hyväksy|Approve)$/ }).click();
+await button(user.page, /^(Tallenna päätökset|Save the decisions)$/).click();
 await user.settle();
 await user.go(s.url('workflows') + run);
 await user.page.locator('main').getByText(/^(Käynnissä|Running)$/).first().waitFor({ state: 'detached', timeout: 60000 });
@@ -98,7 +103,6 @@ for (let left = node.x - drawing.x - drawing.width * 0.55; left > 1; left -= 400
 await user.settle();
 await user.picture('workflow-run');
 
-await user.signIn('quality');
 await user.go(links.quality);
 await user.picture('search-quality');
 
