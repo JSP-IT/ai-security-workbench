@@ -5,6 +5,18 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2027-01-01
+
+### Added
+
+- [Files for other applications](docs/how-it-works.md#files-for-other-applications): a draft of a quotation, the draft minutes of a
+  meeting and the corrective actions of an assessment can be saved for the applications of Business Suite. They are optional, and
+  nothing is connected to them.
+
+### Changed
+
+- AI Workflow Toolkit 0.4.0 and Security Audit Toolkit 0.3.1.
+
 ## [0.2.0] - 2027-01-01
 
 ### Added

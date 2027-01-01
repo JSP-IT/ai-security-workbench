@@ -109,6 +109,21 @@ added. The webhooks, the schedule and the earlier runs stay. What you had change
 the history of the workflow (**Versions**), where you can take it back. Decide on waiting approvals first, or later: a run always ends
 with the version that it began with.
 
+## Files for other applications
+
+Three results can go on to an application of [Business Suite](https://github.com/JSP-IT/jsp-business-suite), if you use it. The
+workbench is not connected to it and needs nothing from it: a person saves a file here and opens it there, and nothing comes back.
+
+| From | What a person does here | To |
+| --- | --- | --- |
+| AI Workflow Toolkit | Approves the quotation draft that a workflow made of a customer's request | Quotation Calculator |
+| AI Workflow Toolkit | Approves the draft minutes that a workflow made of the notes of a meeting | Meeting Minutes |
+| Security Audit Toolkit | Chooses corrective actions under **Actions** | Project Management, or Business Checklists for small ones |
+
+The workflows are under *Templates* in AI Workflow Toolkit. Its guide tells
+[what the files have](https://github.com/JSP-IT/ai-workflow-toolkit/blob/main/docs/business-suite-files.md), and the guide of Security
+Audit Toolkit tells [the same about the actions](https://github.com/JSP-IT/security-audit-toolkit/blob/main/docs/corrective-actions.md).
+
 ## The two desktop programs
 
 Document Privacy Studio and Local Redact Studio are not connected to the workbench, on purpose: they never use the network. Use
