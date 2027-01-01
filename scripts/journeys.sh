@@ -25,6 +25,8 @@ Journeys (all of them without a name):
 With --write also:
   example   auditor, user    a new assessment starts the workflow, the user corrects a proposal and approves,
                              and the auditor makes it a risk
+  critical  auditor, user    a critical risk starts its workflow, the user approves one action and rejects the rest,
+                             and the risk itself stays as it was
   weekly    user             the weekly measurement is started by hand, and its result opens in the quality
                              application
   evidence  auditor          a redacted log and an inspection report are added to an assessment and downloaded

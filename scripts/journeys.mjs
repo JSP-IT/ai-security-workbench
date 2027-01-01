@@ -441,9 +441,9 @@ const journeys = {
     fresh: true,
     async run({ user: person }) {
       const { links } = await (await person.context.request.get(`${home}/workbench.json`)).json();
-      const places = { assessment: 'audit', workflow: 'workflows', approvals: 'workflows', imports: 'audit', quality: 'quality', weekly: 'workflows' };
+      const places = { assessment: 'audit', workflow: 'workflows', approvals: 'workflows', imports: 'audit', critical: 'workflows', quality: 'quality', weekly: 'workflows' };
       // What a step of the example needs besides the application that it opens.
-      const others = { workflow: ['audit'], quality: ['workflows'], weekly: ['quality', 'audit'] };
+      const others = { workflow: ['audit'], critical: ['audit'], quality: ['workflows'], weekly: ['quality', 'audit'] };
       const opened = [];
       let asked = 0;
       for (const [go, app] of Object.entries(places)) {
@@ -459,7 +459,7 @@ const journeys = {
         check(person.page.url() === s.url(app) + links[go], `The link "${go}" led to ${person.page.url()}, not to ${links[go]}`);
         await person.see(person.page.locator('main h1'), 'the title of the page');
         // The editor tells what is unfinished in a workflow.
-        if (/^(workflow|weekly)$/.test(go)) await person.see(person.button(/: 0$/), 'that the workflow has no problems');
+        if (/^(workflow|critical|weekly)$/.test(go)) await person.see(person.button(/: 0$/), 'that the workflow has no problems');
         check(!(await person.page.getByRole('alert').filter({ visible: true }).count()), `${person.page.url()} shows an error`);
         opened.push(go);
       }
@@ -483,13 +483,13 @@ const journeys = {
       const steps = page.locator('.run-detail select');
       await person.see(steps, 'the steps of the run');
       // Just after the start the workflow may still be working.
-      const text = page.locator('.run-detail').getByText(/^## /);
-      for (let i = 0; i < 45 && !(await text.count()); i++) {
-        if (await steps.locator('option[value=text]').count()) await steps.selectOption('text').catch(() => {});
-        await wait(1000);
-      }
-      const written = await person.see(text, 'the proposals that the workflow has written');
-      const count = (await written.innerText()).match(/^## /gm).length;
+      for (let i = 0; i < 45 && !(await steps.locator('option[value=approval]').count()); i++) await wait(1000);
+      await steps.selectOption('proposals').catch(() => { throw new Failure('The run has no step that writes the proposals'); });
+      await person.see(page.locator('.run-detail').getByText(/\S{3,}/), 'what the step wrote');
+      // The approval has one item for each text.
+      const asked = await (await person.context.request.get(`${s.url('workflows')}/api/v1/approvals?status=&limit=100`)).json();
+      const count = asked.items.filter((a) => a.workflow === workflow).at(-1)?.itemCount;
+      check(count > 1, `The proposals of the run are ${count} items`);
       await person.step(`The workflow wrote a proposal for ${count} gaps`);
 
       await person.open('cluster', '/');
@@ -629,38 +629,19 @@ const journeys = {
       await user.arrived('workflows');
       const waiting = user.page.locator('main a[href^="/approvals/"]').filter({ hasText: title });
       await (await user.see(waiting, `the proposals of "${title}" waiting for a decision`, 180_000)).click();
-      const text = user.page.locator('main textarea').first();
-      await user.see(text, 'the proposals in a field that can be corrected');
-      const proposals = await text.inputValue();
-      check(proposals.includes(gap), 'The proposals do not tell the gap that the auditor wrote');
-      check(proposals.split('\n').filter((l) => l.trim()).length > 1, 'There is no proposal under the gap');
-      await text.fill(`${proposals}\n\n${correction}`);
+      const item = await user.see(user.page.locator('.approval-item').filter({ hasText: gap }), 'the gap that the auditor wrote, as an item of its own');
+      await user.see(item.getByText(/^(Korkea|High)$/), 'the severity from the rule, in words');
+      const text = item.getByLabel(/^(Tekoälyn ehdotus|Proposal of the AI)/);
+      const proposal = await text.inputValue();
+      check(proposal.trim().length > 3, 'There is no proposal for the gap');
+      await text.fill(`${proposal}\n\n${correction}`);
       await user.step('The user read the proposal and added to it');
-      await user.button(/^(Hyväksy|Approve)$/).click();
-      await waiting.waitFor({ state: 'detached', timeout: 15_000 }).catch(() => { throw new Failure('The approved proposals still wait'); });
+      await decideItems(user, waiting, () => 'approved');
       await user.step('The user approved it');
 
       await auditor.start();
       const { page } = auditor;
-      const evidence = page.locator('main').getByRole('link', { name: new RegExp(title) });
-      // The newest import is first. Another workflow may send its own at the same time.
-      let there = false;
-      for (let i = 0; i < 30 && !there; i++) {
-        await auditor.open('audit', '/');
-        await auditor.menu(/^(Tuonnit|Imports)$/);
-        const all = page.locator('main table a[href*="/imports/"]');
-        const count = Math.min(await all.count(), 3);
-        for (let n = 0; n < count && !there; n++) {
-          await all.nth(n).click();
-          await auditor.settle();
-          there = (await evidence.count()) > 0;
-          if (!there) await page.goBack().then(() => auditor.settle());
-        }
-        if (!there) await wait(1000);
-      }
-      check(there, `The approved proposals of "${title}" did not come to the imports`);
-      const row = page.getByRole('row').filter({ hasText: gap });
-      await auditor.see(row.filter({ hasText: correction }), 'the finding as the user corrected it');
+      const row = await importOf(auditor, gap, correction);
       await auditor.see(row.filter({ hasText: /^\s*(Korkea|High)/ }), 'the severity from the rule');
       await auditor.step('The auditor found it among the imports');
       await row.getByRole('button', { name: /^(Tee riski|Create a risk)/ }).click();
@@ -671,6 +652,53 @@ const journeys = {
       await auditor.menu(/^(Riskit|Risks)$/);
       await auditor.see(page.locator('main').getByRole('link', { name: new RegExp(title) }), 'the new risk');
       await auditor.step('The auditor made it a risk');
+    },
+  },
+
+  critical: {
+    who: ['auditor', 'user'],
+    needs: ['example', 'workflows', 'audit'],
+    writes: true,
+    async run({ auditor, user }) {
+      const title = mark();
+      const own = s.language === 'fi' ? `Sovi vastuuhenkilö: ${title}` : `Agree on who is responsible: ${title}`;
+      const links = (await (await auditor.context.request.get(`${home}/workbench.json`)).json()).links;
+      if (!links.critical) return auditor.note('This workbench has the workflows of an earlier version. Take the new ones with ./workbench.sh start --new-workflows');
+      await auditor.start();
+      await auditor.follow(auditor.page.locator('[data-open=audit]'));
+      await auditor.menu(/^(Riskit|Risks)$/);
+      await auditor.button(/^(Uusi riski|New risk)$/).click();
+      const { page } = auditor;
+      const dialog = page.getByRole('dialog');
+      await dialog.getByLabel(/^(Otsikko|Title)/).fill(title);
+      await dialog.getByLabel(/^(Todennäköisyys|Likelihood)/).selectOption('5');
+      await dialog.getByLabel(/^(Vaikutus|Impact)/).selectOption('5');
+      await auditor.button(/^(Luo|Create)$/, dialog).click();
+      await dialog.waitFor({ state: 'hidden' });
+      await auditor.settle();
+      await auditor.step(`The auditor made the critical risk "${title}"`);
+
+      await user.start();
+      await user.follow(user.page.locator('[data-go=approvals]'));
+      await user.arrived('workflows');
+      const waiting = user.page.locator('main a[href^="/approvals/"]').filter({ hasText: title });
+      await (await user.see(waiting, `the actions for "${title}" waiting for a decision`, 180_000)).click();
+      const items = user.page.locator('.approval-item');
+      const first = await user.see(items, 'the first proposed action');
+      await first.getByLabel(/^(Toimenpide|Action)/).fill(own);
+      const count = await items.count();
+      // The first one is corrected and approved, the others are not wanted.
+      await decideItems(user, waiting, (n) => (n === 0 ? 'approved' : 'rejected'));
+      await user.step(`The user corrected and approved one of ${count} proposed actions`);
+
+      const row = await importOf(auditor, title, own);
+      await auditor.see(row.filter({ hasText: /^\s*(Kohtalainen|Medium)/ }), 'a finding that is not critical itself');
+      await auditor.step('The auditor got the approved action as a finding');
+      await auditor.menu(/^(Riskit|Risks)$/);
+      const risk = page.getByRole('row').filter({ hasText: title });
+      await auditor.see(risk.filter({ hasText: /Kriittinen|Critical/ }).filter({ hasText: /Avoin|Open/ }), 'the risk still critical and open');
+      check((await risk.count()) === 1, 'The workflow made another risk');
+      await auditor.step('The risk itself did not change');
     },
   },
 
@@ -763,6 +791,38 @@ async function compare(person) {
   const numbers = (await counts.allInnerTexts()).map(Number);
   check(numbers.length === 4 && numbers.reduce((a, b) => a + b, 0) > 0, `The comparison counts ${numbers.join(', ')}`);
   await person.step(`Two measurements were compared: ${numbers[0]} questions got worse, ${numbers[1]} better`);
+}
+
+/** Decides on each item of the open approval and saves. The button is there only when every one has a decision. */
+async function decideItems(person, waiting, choose) {
+  const items = person.page.locator('.approval-item');
+  const save = person.button(/^(Tallenna päätökset|Save the decisions)$/);
+  check(await save.isDisabled(), 'The decisions could be saved before they were made');
+  const count = await items.count();
+  for (let n = 0; n < count; n++) await person.button(choose(n) === 'approved' ? /^(Hyväksy|Approve)$/ : /^(Hylkää|Reject)$/, items.nth(n)).click();
+  await save.click();
+  await waiting.waitFor({ state: 'detached', timeout: 15_000 }).catch(() => { throw new Failure('What was decided still waits'); });
+}
+
+/** Opens the import that has a finding with both texts, and gives its row. */
+async function importOf(person, title, text) {
+  const { page } = person;
+  const row = page.getByRole('row').filter({ hasText: title }).filter({ hasText: text });
+  // The newest import is first. Another workflow may send its own at the same time.
+  for (let i = 0; i < 30; i++) {
+    await person.open('audit', '/');
+    await person.menu(/^(Tuonnit|Imports)$/);
+    const all = page.locator('main table a[href*="/imports/"]');
+    const count = Math.min(await all.count(), 3);
+    for (let n = 0; n < count; n++) {
+      await all.nth(n).click();
+      await person.settle();
+      if (await row.count()) return row;
+      await page.goBack().then(() => person.settle());
+    }
+    await wait(1000);
+  }
+  throw new Failure(`What was approved for "${title}" did not come to the imports`);
 }
 
 /** Opens a control. MFA-1 is about two-step sign-in, and its weight is the highest. */

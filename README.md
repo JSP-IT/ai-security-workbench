@@ -70,11 +70,11 @@ Each one does its own work alone. Together the result of one is the beginning of
 
 | From | To | What you get |
 | --- | --- | --- |
-| Security&nbsp;Audit&nbsp;Toolkit | AI&nbsp;Workflow&nbsp;Toolkit | A completed assessment starts a workflow by itself, with a signed message. |
+| Security&nbsp;Audit&nbsp;Toolkit | AI&nbsp;Workflow&nbsp;Toolkit | A completed assessment and a critical risk start their own workflows by themselves, with a signed message. |
 | AI&nbsp;Workflow&nbsp;Toolkit | Distributed&nbsp;AI&nbsp;Framework | The computers of the cluster write the proposals as one job, with a model of your own. |
 | AI&nbsp;Workflow&nbsp;Toolkit | Security&nbsp;Audit&nbsp;Toolkit | What a person has approved comes back as findings, ready to be made into risks. |
 | RAG&nbsp;Quality&nbsp;Studio | AI&nbsp;Workflow&nbsp;Toolkit | The search that the workflow relies on is measured with test questions. |
-| AI&nbsp;Workflow&nbsp;Toolkit | RAG&nbsp;Quality&nbsp;Studio | The measurement is repeated every week, and a person is asked when it got worse. |
+| AI&nbsp;Workflow&nbsp;Toolkit | RAG&nbsp;Quality&nbsp;Studio | The measurement is repeated every week and compared with an approved one, and a person is asked when it got worse. |
 | Document&nbsp;Privacy&nbsp;Studio, Local&nbsp;Redact&nbsp;Studio | You | You check or redact a file first, and then add it to a workflow or an assessment yourself. |
 
 ![How the six applications work together](docs/screenshots/connections.png)
@@ -93,7 +93,7 @@ An invented company has a yearly security assessment. Its worst finding is *Remo
 **2. The AI writes the proposals.** The workflow looks up the company's own guideline for each gap, and the language model writes what to
 do and how to see that it is done.
 
-**3. A person decides.** The proposals can be corrected, left out or added to, and approved or rejected.
+**3. A person decides.** Each proposal can be corrected, and is approved or rejected by itself.
 
 ![A person reads the proposals of the language model in AI Workflow Toolkit, corrects them and approves or rejects them](docs/screenshots/approval.png)
 
@@ -101,7 +101,10 @@ do and how to see that it is done.
 
 ![A finding that a person made into a risk](docs/screenshots/risk.png)
 
-**5. The search is measured.** RAG Quality Studio tells how often the workflow finds the right guideline.
+**5. A critical risk starts another workflow.** It proposes actions from the same guidelines, and a person decides on each. The risk itself
+does not change.
+
+**6. The search is measured.** RAG Quality Studio tells how often the workflow finds the right guideline.
 
 <details>
 <summary><b>More pictures</b>: the workflow, the job of the cluster, the findings and the measurement</summary>
