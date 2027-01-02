@@ -132,7 +132,7 @@ services:
 
   cluster:
     <<: *app
-    image: ghcr.io/jsp-it/distributed-ai-framework-controller:0.3.0
+    image: ghcr.io/jsp-it/distributed-ai-framework-controller:0.3.1
     profiles: [cluster]
     environment:
       DAF_DATABASE_URL: postgres://cluster:${WB_CLUSTER_DB_PASSWORD}@db:5432/cluster
@@ -159,7 +159,7 @@ services:
   # The first computer of the cluster: this one. It uses the shared model.
   agent:
     <<: *app
-    image: ghcr.io/jsp-it/distributed-ai-framework-agent:0.3.0
+    image: ghcr.io/jsp-it/distributed-ai-framework-agent:0.3.1
     profiles: [cluster]
     hostname: workbench
     environment:
