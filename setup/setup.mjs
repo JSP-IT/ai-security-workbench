@@ -187,7 +187,9 @@ const connections = () => api.workflows.get('/api/v1/connections');
 async function connection({ key, name, kind, config, credential }) {
   const w = api.workflows;
   const old = (await connections()).find((c) => c.id === state[key] || (c.name === name && c.kind === kind));
-  const made = credential && (!old || soon(state[`${key}Until`])) ? await credential() : null;
+  // To another address the workflows do not take the credential along: it is given again.
+  const moved = old && old.config.baseUrl !== config.baseUrl;
+  const made = credential && (!old || moved || soon(state[`${key}Until`])) ? await credential() : null;
   let id = old?.id;
   if (!old) id = (await w.post('/api/v1/connections', { name, kind, config, ...(made ? { secret: made.secret } : {}) })).id;
   else await w.patch(`/api/v1/connections/${id}`, { config: { ...old.config, ...config }, ...(made ? { secret: made.secret } : {}) });

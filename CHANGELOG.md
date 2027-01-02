@@ -5,6 +5,16 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- [Moving to another computer or address](docs/moving.md): how to move a whole workbench with a backup, and how to bring a copy of the
+  databases and volumes into an installation that has its own address, passwords and people.
+
+### Fixed
+
+- After the address has changed, `./workbench.sh start` gives the workflows a new credential for RAG Quality Studio. Before, the
+  connection stayed at the old address and `start` told of an error.
+
 ## [0.2.1] - 2027-01-01
 
 ### Added

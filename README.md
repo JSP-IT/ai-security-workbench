@@ -186,6 +186,7 @@ Report a security problem privately, as [SECURITY.md](SECURITY.md) tells.
 ## Documentation
 
 - [Installation](docs/installation.md): your own computer, a server with your own domain and HTTPS, updating, backups
+- [Moving](docs/moving.md): to another computer, or the contents into an installation with another address
 - [Settings](docs/configuration.md): only some of the applications, another model, more computers in the cluster
 - [How it works](docs/how-it-works.md): the connections, the example, and what goes from where to where
 - [People and levels](docs/people.md): one sign-in, and who may do what

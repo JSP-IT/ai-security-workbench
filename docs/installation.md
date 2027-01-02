@@ -65,7 +65,7 @@ These choices are made before the first start. To make another choice later, rem
    [renewing the keys](people.md#the-password-of-the-administrator) of the connections.
 
 Caddy gets the certificates and renews them. The domain is chosen before the first start, because the addresses of the
-applications are also in the sign-in service.
+applications are also in the sign-in service. To change it later, [move the contents into a new installation](moving.md#the-contents-into-a-new-installation).
 
 The example can be started on a server too. Its passwords are generated for your installation, but it is meant for trying: use
 `--no-example` for real work. The start page of a server does not show passwords.
@@ -105,7 +105,8 @@ A backup stops the applications for a moment, so that everything is from the sam
 settings and the keys, but not the models, which can be downloaded again. **It opens everything:** keep it in a safe place, and
 copy it to another computer.
 
-`restore` puts a backup in the place of the present data, after a question. It also works on a new computer.
+`restore` puts a backup in the place of the present data, after a question. It also works on a new computer: see
+[Moving to another computer or address](moving.md).
 
 ### Trying a backup
 
