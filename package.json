@@ -1,6 +1,6 @@
 {
   "name": "ai-security-workbench",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "Tools for checking and testing this repository. The workbench itself needs only Docker.",
   "license": "MIT",

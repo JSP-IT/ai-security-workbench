@@ -5,10 +5,16 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.2] - 2027-01-02
+
 ### Added
 
 - [Moving to another computer or address](docs/moving.md): how to move a whole workbench with a backup, and how to bring a copy of the
   databases and volumes into an installation that has its own address, passwords and people.
+
+### Changed
+
+- Distributed AI Framework 0.3.1: a computer that has been off for over 30 days tells how it joins again.
 
 ### Fixed
 
